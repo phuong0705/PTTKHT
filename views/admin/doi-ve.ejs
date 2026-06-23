@@ -1,0 +1,170 @@
+<%- include('../layouts/header', { title }) %>
+
+<%
+  const basePath = actionBasePath || '/admin/doi-ve';
+  const formatMoney = (value) => `${Number(value || 0).toLocaleString('vi-VN')} VND`;
+  const formatDateTime = (value) => {
+    if (!value) return 'Chưa có thời gian';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Chưa có thời gian';
+    return date.toLocaleString('vi-VN');
+  };
+  const getStatusClass = (status) => `admin-exchange-status-${status || 'cho_duyet'}`;
+  const getStatusBadgeClass = (status) => {
+    if (status === 'da_duyet') return 'badge-success';
+    if (status === 'tu_choi') return 'badge-error';
+    return 'badge-warning';
+  };
+%>
+
+<section class="admin-page">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Vận hành</p>
+      <h1>Duyệt đổi vé</h1>
+      <p>Kiểm tra yêu cầu đổi vé, so sánh vé cũ với suất chiếu và ghế mới, rồi duyệt hoặc từ chối ngay trong trang quản trị.</p>
+    </div>
+  </div>
+
+  <%- include('_nav') %>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <form class="admin-exchange-filter" method="GET" action="<%= basePath %>">
+    <div class="form-group">
+      <label for="trangThai">Trạng thái</label>
+      <select id="trangThai" name="trangThai">
+        <option value="" <%= !filterStatus ? 'selected' : '' %>>Tất cả yêu cầu</option>
+        <% Object.entries(requestStatusLabels).forEach(([value, label]) => { %>
+          <option value="<%= value %>" <%= filterStatus === value ? 'selected' : '' %>><%= label %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="button-link" type="submit">Lọc</button>
+      <% if (filterStatus) { %>
+        <a class="button-link button-secondary" href="<%= basePath %>">Xóa lọc</a>
+      <% } %>
+    </div>
+  </form>
+
+  <% if (!items.length) { %>
+    <section class="empty-state">
+      <h2>Chưa có yêu cầu đổi vé</h2>
+      <p>Những yêu cầu khách hàng gửi sẽ xuất hiện tại đây để nhân viên hoặc quản trị viên xử lý.</p>
+    </section>
+  <% } else { %>
+    <div class="admin-exchange-list">
+      <% items.forEach((item) => { %>
+        <article class="admin-exchange-card">
+          <div class="admin-exchange-card-head">
+            <div>
+              <span class="admin-exchange-code"><%= item.maYeuCau %></span>
+              <h2><%= item.khachHang?.hoTen || 'Khách hàng' %></h2>
+              <p><%= item.khachHang?.email || 'Không có email' %></p>
+            </div>
+            <span class="admin-exchange-status <%= getStatusClass(item.trangThai) %>">
+              <%= item.trangThaiLabel %>
+            </span>
+          </div>
+
+          <div class="admin-exchange-route">
+            <div class="admin-exchange-ticket-panel">
+              <small>Vé cũ</small>
+              <% if (item.oldTicket) { %>
+                <strong><%= item.oldTicket.maVe %></strong>
+                <p><%= item.oldInfo %></p>
+              <% } else { %>
+                <strong>Không còn vé</strong>
+                <p>Vé cũ không còn tồn tại trong hệ thống.</p>
+              <% } %>
+            </div>
+
+            <div class="admin-exchange-arrow">→</div>
+
+            <div class="admin-exchange-ticket-panel is-new">
+              <small>Vé mới mong muốn</small>
+              <strong><%= item.newShowtime?.phim?.tenPhim || 'Suất chiếu mới' %></strong>
+              <p><%= item.newInfo || 'Chưa có thông tin suất chiếu mới.' %></p>
+            </div>
+          </div>
+
+          <div class="admin-exchange-meta">
+            <span>
+              <small>Thời gian gửi</small>
+              <strong><%= formatDateTime(item.thoiGianYeuCau) %></strong>
+            </span>
+            <span>
+              <small>Chênh lệch</small>
+              <strong><%= formatMoney(item.phiChenhLech || item.suggestedDiff || 0) %></strong>
+            </span>
+            <span>
+              <small>Lý do</small>
+              <strong><%= item.lyDo || 'Không có lý do' %></strong>
+            </span>
+          </div>
+
+          <% if (item.nhanVienXuLy || item.ghiChuXuLy || item.veMoi) { %>
+            <div class="admin-exchange-processed">
+              <span class="badge <%= getStatusBadgeClass(item.trangThai) %>"><%= item.trangThaiLabel %></span>
+              <% if (item.nhanVienXuLy) { %>
+                <span>Nhân viên xử lý: <strong><%= item.nhanVienXuLy.hoTen %></strong></span>
+              <% } %>
+              <% if (item.veMoi) { %>
+                <span>Vé mới: <strong><%= item.veMoi.maVe %></strong></span>
+              <% } %>
+              <% if (item.ghiChuXuLy) { %>
+                <span>Ghi chú: <strong><%= item.ghiChuXuLy %></strong></span>
+              <% } %>
+            </div>
+          <% } %>
+
+          <div class="admin-exchange-actions">
+            <% if (item.trangThai === 'cho_duyet') { %>
+              <details class="admin-exchange-action-details">
+                <summary class="button-link">Xử lý yêu cầu</summary>
+                <div class="admin-exchange-action-panel">
+                  <form action="<%= basePath %>/<%= item._id %>/duyet" method="POST">
+                    <h3>Duyệt đổi vé</h3>
+                    <div class="form-group">
+                      <label for="phuongThuc-<%= item._id %>">Thu chênh lệch bằng</label>
+                      <select id="phuongThuc-<%= item._id %>" name="phuongThucChenhLech">
+                        <% Object.entries(paymentMethodLabels).forEach(([value, label]) => { %>
+                          <option value="<%= value %>"><%= label %></option>
+                        <% }) %>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="duyetGhiChu-<%= item._id %>">Ghi chú duyệt</label>
+                      <textarea id="duyetGhiChu-<%= item._id %>" name="ghiChuXuLy" rows="3"></textarea>
+                    </div>
+                    <button class="button-link" type="submit">Duyệt đổi vé</button>
+                  </form>
+
+                  <form action="<%= basePath %>/<%= item._id %>/tu-choi" method="POST">
+                    <h3>Từ chối yêu cầu</h3>
+                    <div class="form-group">
+                      <label for="tuChoiGhiChu-<%= item._id %>">Lý do từ chối</label>
+                      <textarea id="tuChoiGhiChu-<%= item._id %>" name="ghiChuXuLy" rows="3" required></textarea>
+                    </div>
+                    <button class="button-link button-secondary" type="submit">Từ chối</button>
+                  </form>
+                </div>
+              </details>
+            <% } else { %>
+              <span class="admin-exchange-done">Đã xử lý</span>
+            <% } %>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+
+<%- include('../layouts/footer') %>

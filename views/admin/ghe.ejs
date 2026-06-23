@@ -1,0 +1,208 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="admin-page">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Quản trị</p>
+      <h1>Quản lý ghế</h1>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button class="button-link" id="toggleAddModalBtn">Thêm ghế</button>
+      <button class="button-link button-secondary" id="toggleAutoAddModalBtn">Tạo tự động</button>
+    </div>
+  </div>
+
+  <%- include('_nav') %>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <dialog id="addModal" class="modal-dialog">
+    <form class="admin-form" action="/admin/ghe" method="POST">
+      <h2>Thêm ghế</h2>
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label for="phongChieu">Phòng</label>
+          <select id="phongChieu" name="phongChieu" required>
+            <% rooms.forEach((room) => { %>
+              <option value="<%= room._id %>" <%= values.phongChieu === room._id.toString() ? 'selected' : '' %>><%= room.tenPhong %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="hangGhe">Hàng</label>
+          <input id="hangGhe" name="hangGhe" value="<%= values.hangGhe || '' %>" required>
+        </div>
+        <div class="form-group">
+          <label for="soGhe">Số ghế</label>
+          <input id="soGhe" name="soGhe" type="number" min="1" value="<%= values.soGhe || '' %>" required>
+        </div>
+        <div class="form-group">
+          <label for="loaiGhe">Loại ghế</label>
+          <select id="loaiGhe" name="loaiGhe">
+            <% Object.entries(seatTypeLabels).forEach(([value, label]) => { %>
+              <option value="<%= value %>" <%= (values.loaiGhe || 'thuong') === value ? 'selected' : '' %>><%= label %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="trangThai">Trạng thái</label>
+          <select id="trangThai" name="trangThai">
+            <% Object.entries(seatStatusLabels).forEach(([value, label]) => { %>
+              <option value="<%= value %>" <%= (values.trangThai || 'hoat_dong') === value ? 'selected' : '' %>><%= label %></option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="button-link" type="submit">Lưu ghế</button>
+        <button class="button-link button-secondary" type="button" id="cancelAddModalBtn">Hủy</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="autoAddModal" class="modal-dialog">
+    <form class="admin-form" action="/admin/ghe/tao-tu-dong" method="POST">
+      <h2>Tạo ghế tự động</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="autoPhongChieu">Phòng</label>
+          <select id="autoPhongChieu" name="phongChieu" required>
+            <% rooms.forEach((room) => { %>
+              <option value="<%= room._id %>" <%= values.phongChieu === room._id.toString() ? 'selected' : '' %>><%= room.tenPhong %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="autoHangGhe">Hàng ghế</label>
+          <input id="autoHangGhe" name="hangGhe" placeholder="A, B, C" value="<%= values.hangGhe || '' %>" required>
+        </div>
+        <div class="form-group">
+          <label for="soGheMoiHang">Số ghế mỗi hàng</label>
+          <input id="soGheMoiHang" name="soGheMoiHang" type="number" min="1" value="<%= values.soGheMoiHang || 10 %>" required>
+        </div>
+        <div class="form-group">
+          <label for="autoLoaiGhe">Loại ghế</label>
+          <select id="autoLoaiGhe" name="loaiGhe">
+            <% Object.entries(seatTypeLabels).forEach(([value, label]) => { %>
+              <option value="<%= value %>" <%= (values.loaiGhe || 'thuong') === value ? 'selected' : '' %>><%= label %></option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="button-link" type="submit">Xác nhận tạo</button>
+        <button class="button-link button-secondary" type="button" id="cancelAutoAddModalBtn">Hủy</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="admin-table-wrapper">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Mã ghế</th>
+          <th>Phòng</th>
+          <th>Hàng</th>
+          <th>So</th>
+          <th>Loai</th>
+          <th>Trạng thái</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% items.forEach((item) => { %>
+          <% const editFormId = `edit-seat-${item._id}`; %>
+          <% const deleteFormId = `delete-seat-${item._id}`; %>
+          <tr>
+            <td>
+              <form id="<%= editFormId %>" action="/admin/ghe/<%= item._id %>" method="POST">
+                <input type="hidden" name="_method" value="PUT">
+              </form>
+              <input type="hidden" form="<%= editFormId %>" name="maGhe" value="<%= item.maGhe %>">
+              <span class="admin-readonly-code"><%= item.maGhe %></span>
+            </td>
+            <td>
+              <select form="<%= editFormId %>" name="phongChieu" required>
+                <% rooms.forEach((room) => { %>
+                  <option value="<%= room._id %>" <%= item.phongChieu && item.phongChieu._id.toString() === room._id.toString() ? 'selected' : '' %>><%= room.tenPhong %></option>
+                <% }) %>
+              </select>
+            </td>
+            <td><input form="<%= editFormId %>" name="hangGhe" value="<%= item.hangGhe %>" required></td>
+            <td><input form="<%= editFormId %>" name="soGhe" type="number" min="1" value="<%= item.soGhe %>" required></td>
+            <td>
+              <select form="<%= editFormId %>" name="loaiGhe">
+                <% Object.entries(seatTypeLabels).forEach(([value, label]) => { %>
+                  <option value="<%= value %>" <%= item.loaiGhe === value ? 'selected' : '' %>><%= label %></option>
+                <% }) %>
+              </select>
+            </td>
+            <td>
+              <select form="<%= editFormId %>" name="trangThai">
+                <% Object.entries(seatStatusLabels).forEach(([value, label]) => { %>
+                  <option value="<%= value %>" <%= item.trangThai === value ? 'selected' : '' %>><%= label %></option>
+                <% }) %>
+              </select>
+            </td>
+            <td class="admin-actions">
+              <button class="button-link" form="<%= editFormId %>" type="submit">Lưu</button>
+              <form id="<%= deleteFormId %>" action="/admin/ghe/<%= item._id %>" method="POST">
+                <input type="hidden" name="_method" value="DELETE">
+              </form>
+              <button class="button-link button-secondary" form="<%= deleteFormId %>" type="submit">Xóa</button>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const toggleAddBtn = document.getElementById('toggleAddModalBtn');
+    const cancelAddBtn = document.getElementById('cancelAddModalBtn');
+    const addModal = document.getElementById('addModal');
+
+    const toggleAutoBtn = document.getElementById('toggleAutoAddModalBtn');
+    const cancelAutoBtn = document.getElementById('cancelAutoAddModalBtn');
+    const autoModal = document.getElementById('autoAddModal');
+
+    const hasError = "<%= !!error %>" === "true";
+    if (hasError && addModal) {
+      addModal.showModal();
+    }
+
+    if (toggleAddBtn && addModal) {
+      toggleAddBtn.addEventListener('click', () => {
+        addModal.showModal();
+      });
+    }
+
+    if (cancelAddBtn && addModal) {
+      cancelAddBtn.addEventListener('click', () => {
+        addModal.close();
+      });
+    }
+
+    if (toggleAutoBtn && autoModal) {
+      toggleAutoBtn.addEventListener('click', () => {
+        autoModal.showModal();
+      });
+    }
+
+    if (cancelAutoBtn && autoModal) {
+      cancelAutoBtn.addEventListener('click', () => {
+        autoModal.close();
+      });
+    }
+  });
+</script>
+<%- include('../layouts/footer') %>

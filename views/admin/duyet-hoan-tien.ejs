@@ -1,0 +1,203 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="admin-page">
+  <div class="section-heading">
+    <p class="eyebrow">Quản trị</p>
+    <h1>Duyệt hủy/hoàn tiền</h1>
+  </div>
+
+  <%- include('_nav') %>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <div class="admin-filter-bar" style="margin-bottom: 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+    <label for="filterTrangThai" style="font-weight: 600;">Lọc theo trạng thái:</label>
+    <form method="GET" action="/admin/duyet-hoan-tien" style="display: flex; gap: 8px; align-items: center;">
+      <select id="filterTrangThai" name="trangThai" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--card-bg);">
+        <option value="" <%= !filterStatus ? 'selected' : '' %>>Tất cả</option>
+        <% Object.entries(refundRequestStatusLabels).forEach(([value, label]) => { %>
+          <option value="<%= value %>" <%= filterStatus === value ? 'selected' : '' %>><%= label %></option>
+        <% }) %>
+      </select>
+      <button class="button-link" type="submit" style="padding: 6px 16px;">Lọc</button>
+    </form>
+    <span style="margin-left: auto; font-size: 0.9em; opacity: 0.7;">
+      Tổng: <strong><%= items.length %></strong> yêu cầu
+    </span>
+  </div>
+
+  <div class="admin-table-wrapper">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Mã yêu cầu</th>
+          <th>Khách hàng</th>
+          <th>Mã đơn</th>
+          <th>Tổng tiền</th>
+          <th>Loại</th>
+          <th>Lý do</th>
+          <th>Thời gian gửi</th>
+          <th>Trạng thái</th>
+          <th>NV xử lý</th>
+          <th>Ghi chú</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!items.length) { %>
+          <tr>
+            <td colspan="11" style="text-align: center; padding: 32px; opacity: 0.6;">
+              Chưa có yêu cầu hủy/hoàn tiền nào<%= filterStatus ? ' với trạng thái này' : '' %>.
+            </td>
+          </tr>
+        <% } %>
+        <% items.forEach((item) => { %>
+          <tr>
+            <td><strong><%= item.maYeuCau %></strong></td>
+            <td>
+              <% if (item.khachHang) { %>
+                <div><%= item.khachHang.hoTen %></div>
+                <div style="font-size: 0.85em; opacity: 0.7;"><%= item.khachHang.email %></div>
+              <% } else { %>
+                <em style="opacity: 0.5;">N/A</em>
+              <% } %>
+            </td>
+            <td>
+              <% if (item.donDatVe) { %>
+                <strong><%= item.donDatVe.maDatVe %></strong>
+                <div style="font-size: 0.85em; opacity: 0.7;"><%= item.donDatVeTrangThaiLabel %></div>
+              <% } else { %>
+                <em style="opacity: 0.5;">Đơn đã xóa</em>
+              <% } %>
+            </td>
+            <td>
+              <% if (item.donDatVe) { %>
+                <%= Number(item.donDatVe.tongTien || 0).toLocaleString('vi-VN') %> VND
+              <% } else { %>
+                -
+              <% } %>
+            </td>
+            <td>
+              <span class="badge badge-<%= item.loaiYeuCau === 'hoan_tien' ? 'info' : 'warning' %>">
+                <%= item.loaiYeuCauLabel %>
+              </span>
+            </td>
+            <td style="max-width: 200px; word-wrap: break-word;"><%= item.lyDo %></td>
+            <td style="white-space: nowrap;"><%= new Date(item.thoiGianYeuCau).toLocaleString('vi-VN') %></td>
+            <td>
+              <span class="badge badge-<%= item.trangThai === 'cho_duyet' ? 'warning' : item.trangThai === 'da_duyet' ? 'success' : 'error' %>">
+                <%= item.trangThaiLabel %>
+              </span>
+            </td>
+            <td>
+              <% if (item.nhanVienXuLy) { %>
+                <%= item.nhanVienXuLy.hoTen %>
+              <% } else { %>
+                <em style="opacity: 0.5;">-</em>
+              <% } %>
+            </td>
+            <td style="max-width: 180px; word-wrap: break-word;">
+              <%= item.ghiChuXuLy || '-' %>
+            </td>
+            <td class="admin-actions">
+              <% if (item.trangThai === 'cho_duyet') { %>
+                <details class="refund-action-details" style="position: relative;">
+                  <summary class="button-link" style="cursor: pointer; padding: 6px 12px; font-size: 0.85em;">
+                    Xử lý ▾
+                  </summary>
+                  <div class="refund-action-dropdown" style="position: absolute; right: 0; top: 100%; z-index: 10; background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 16px; min-width: 280px; box-shadow: 0 4px 16px rgba(0,0,0,0.2);">
+                    <div class="form-group" style="margin-bottom: 12px;">
+                      <label for="ghiChu-<%= item._id %>" style="font-weight: 600; font-size: 0.9em; display: block; margin-bottom: 4px;">Ghi chú xử lý:</label>
+                      <textarea id="ghiChu-<%= item._id %>" form="approve-<%= item._id %>" name="ghiChuXuLy" rows="2" style="width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.9em;" placeholder="Nhập ghi chú (không bắt buộc)..."></textarea>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                      <form id="approve-<%= item._id %>" action="/admin/duyet-hoan-tien/<%= item._id %>/duyet" method="POST" style="flex: 1;">
+                        <button class="button-link" type="submit" style="width: 100%; padding: 8px; font-size: 0.85em; background: var(--accent-2);" onclick="this.form.querySelector('[name=ghiChuXuLy]') || (function(f,t){ var i=document.createElement('input');i.type='hidden';i.name='ghiChuXuLy';i.value=t.value;f.appendChild(i); })(this.form, document.getElementById('ghiChu-<%= item._id %>'));">
+                          ✓ Duyệt hoàn tiền
+                        </button>
+                      </form>
+                      <form action="/admin/duyet-hoan-tien/<%= item._id %>/tu-choi" method="POST" style="flex: 1;">
+                        <input type="hidden" name="ghiChuXuLy" value="">
+                        <button class="button-link button-secondary" type="submit" style="width: 100%; padding: 8px; font-size: 0.85em;" onclick="this.previousElementSibling.value = document.getElementById('ghiChu-<%= item._id %>').value;">
+                          ✕ Từ chối
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                </details>
+              <% } else { %>
+                <span style="opacity: 0.5; font-size: 0.85em;">Đã xử lý</span>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<style>
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.8em;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-warning {
+    background: rgba(255, 170, 0, 0.15);
+    color: #ffaa00;
+  }
+  .badge-success {
+    background: rgba(40, 200, 100, 0.15);
+    color: #28c864;
+  }
+  .badge-error {
+    background: rgba(255, 60, 60, 0.15);
+    color: #ff3c3c;
+  }
+  .badge-info {
+    background: rgba(60, 140, 255, 0.15);
+    color: #3c8cff;
+  }
+  .refund-action-details[open] summary {
+    background: var(--accent);
+  }
+  .refund-action-details summary::-webkit-details-marker {
+    display: none;
+  }
+  .refund-action-details summary {
+    list-style: none;
+  }
+</style>
+
+<script>
+  // Sync ghiChu textarea value to approve form before submit
+  document.querySelectorAll('.refund-action-details').forEach(function(details) {
+    var textarea = details.querySelector('textarea');
+    var approveForm = details.querySelector('form[id^="approve-"]');
+    if (textarea && approveForm) {
+      approveForm.addEventListener('submit', function() {
+        var existing = approveForm.querySelector('input[name="ghiChuXuLy"]');
+        if (!existing) {
+          var input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = 'ghiChuXuLy';
+          input.value = textarea.value;
+          approveForm.appendChild(input);
+        } else {
+          existing.value = textarea.value;
+        }
+      });
+    }
+  });
+</script>
+
+<%- include('../layouts/footer') %>

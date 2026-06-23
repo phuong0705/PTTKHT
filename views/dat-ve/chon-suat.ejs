@@ -1,0 +1,53 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="booking-layout">
+  <aside class="booking-movie-summary">
+    <div class="poster-frame">
+      <img src="<%= movie.posterUrl %>" alt="Poster <%= movie.tenPhim %>">
+    </div>
+    <div class="booking-summary-body">
+      <p class="eyebrow"><%= movie.trangThaiLabel %></p>
+      <h1><%= movie.tenPhim %></h1>
+      <p><%= movie.theLoai %></p>
+      <p><%= movie.thoiLuong %> phút · <%= movie.gioiHanDoTuoi %>+</p>
+    </div>
+  </aside>
+
+  <section class="booking-main">
+    <div class="section-heading">
+      <p class="eyebrow">Buoc 1</p>
+      <h2>Chọn suất chiếu</h2>
+    </div>
+
+    <% if (showtimes.length) { %>
+      <div class="showtime-list">
+        <% showtimes.forEach((showtime) => { %>
+          <article class="showtime-row">
+            <div>
+              <h3><%= new Date(showtime.ngayChieu).toLocaleDateString('vi-VN') %></h3>
+              <p><%= showtime.gioBatDau %> - <%= showtime.gioKetThuc %></p>
+            </div>
+            <div>
+              <h3><%= showtime.phongChieu ? showtime.phongChieu.tenPhong : 'Chưa có phòng' %></h3>
+              <p><%= showtime.phongChieu ? showtime.phongChieu.loaiPhong : '' %></p>
+            </div>
+            <div>
+              <h3><%= showtime.giaVe.toLocaleString('vi-VN') %> VND</h3>
+              <p><%= showtime.trangThaiLabel %></p>
+            </div>
+            <form action="/dat-ve/suat/<%= showtime._id %>/ghe" method="GET">
+              <button class="button-link" type="submit">Chọn ghế</button>
+            </form>
+          </article>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <section class="empty-state">
+        <h2>Chưa có suất chiếu</h2>
+        <p>Phim này hiện chưa có suất chiếu khả dụng để đặt vé.</p>
+      </section>
+    <% } %>
+  </section>
+</section>
+
+<%- include('../layouts/footer') %>

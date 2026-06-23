@@ -1,0 +1,120 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="confirmation-layout">
+  <div class="confirmation-main">
+    <div class="section-heading">
+      <p class="eyebrow">Bước 4</p>
+      <h1>Xác nhận đơn đặt vé</h1>
+    </div>
+
+    <% if (error) { %>
+      <div class="alert alert-error"><%= error %></div>
+    <% } %>
+
+    <section class="summary-card">
+      <h2>Thông tin phim</h2>
+      <dl class="summary-list">
+        <div>
+          <dt>Phim</dt>
+          <dd><%= summary.movie.tenPhim %></dd>
+        </div>
+        <div>
+          <dt>Suất chiếu</dt>
+          <dd>
+            <%= new Date(summary.showtime.ngayChieu).toLocaleDateString('vi-VN') %>,
+            <%= summary.showtime.gioBatDau %> - <%= summary.showtime.gioKetThuc %>
+          </dd>
+        </div>
+        <div>
+          <dt>Phòng</dt>
+          <dd><%= summary.room.tenPhong %> · <%= summary.room.loaiPhong %></dd>
+        </div>
+        <div>
+          <dt>Ghế</dt>
+          <dd><%= summary.seats.map((seat) => `${seat.hangGhe}${seat.soGhe}`).join(', ') %></dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="summary-card">
+      <h2>Combo</h2>
+      <% if (summary.comboDetails.length) { %>
+        <div class="line-items">
+          <% summary.comboDetails.forEach((detail) => { %>
+            <div class="line-item">
+              <div>
+                <strong><%= detail.combo.tenCombo %></strong>
+                <p><%= detail.soLuong %> x <%= detail.donGia.toLocaleString('vi-VN') %> VND</p>
+              </div>
+              <span><%= detail.thanhTien.toLocaleString('vi-VN') %> VND</span>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <p>Chưa chọn combo.</p>
+      <% } %>
+      <a class="text-link" href="/dat-ve/<%= summary.order._id %>/combo">Đổi combo</a>
+    </section>
+
+    <section class="summary-card">
+      <h2>Voucher</h2>
+      <% if (summary.voucher) { %>
+        <dl class="summary-list">
+          <div>
+            <dt>Mã voucher</dt>
+            <dd><%= summary.voucher.maVoucher %></dd>
+          </div>
+          <div>
+            <dt>Mô tả</dt>
+            <dd><%= summary.voucher.moTa || 'Voucher đã áp dụng.' %></dd>
+          </div>
+        </dl>
+      <% } else { %>
+        <form class="voucher-form" action="/dat-ve/<%= summary.order._id %>/ap-dung-voucher" method="POST">
+          <div class="form-group">
+            <label for="maVoucher">Mã voucher</label>
+            <input id="maVoucher" name="maVoucher" type="text" placeholder="Nhập mã voucher">
+          </div>
+          <button class="button-link button-secondary" type="submit">Áp dụng voucher</button>
+        </form>
+      <% } %>
+    </section>
+  </div>
+
+  <aside class="payment-summary">
+    <h2>Thanh toán</h2>
+    <div class="price-row">
+      <span>Tổng tiền vé</span>
+      <strong><%= summary.ticketTotal.toLocaleString('vi-VN') %> VND</strong>
+    </div>
+    <div class="price-row">
+      <span>Tổng tiền combo</span>
+      <strong><%= summary.comboTotal.toLocaleString('vi-VN') %> VND</strong>
+    </div>
+    <div class="price-row">
+      <span>Giảm giá</span>
+      <strong>-<%= summary.discount.toLocaleString('vi-VN') %> VND</strong>
+    </div>
+    <div class="price-row total">
+      <span>Cần thanh toán</span>
+      <strong><%= summary.payableTotal.toLocaleString('vi-VN') %> VND</strong>
+    </div>
+    <form class="payment-form" action="/thanh-toan/<%= summary.order._id %>/gia-lap" method="POST">
+      <div class="form-group">
+        <label for="phuongThuc">Phương thức thanh toán</label>
+        <select id="phuongThuc" name="phuongThuc" required>
+          <option value="tien_mat">Tiền mặt</option>
+          <option value="chuyen_khoan">Chuyển khoản</option>
+          <option value="the">Thẻ</option>
+          <option value="vi_dien_tu">Ví điện tử</option>
+        </select>
+      </div>
+      <div class="payment-actions">
+        <button class="button-link" type="submit" name="ketQua" value="thanh_cong">Thanh toán thành công</button>
+        <button class="button-link button-secondary" type="submit" name="ketQua" value="that_bai">Thanh toán thất bại</button>
+      </div>
+    </form>
+  </aside>
+</section>
+
+<%- include('../layouts/footer') %>

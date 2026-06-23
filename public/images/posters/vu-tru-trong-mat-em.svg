@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="720" viewBox="0 0 480 720" role="img" aria-label="Poster Vu Tru Trong Mat Em">
+  <rect width="480" height="720" fill="#111827"/>
+  <circle cx="240" cy="250" r="140" fill="#4361ee" opacity="0.7"/>
+  <circle cx="178" cy="210" r="72" fill="#f72585" opacity="0.75"/>
+  <circle cx="305" cy="310" r="92" fill="#4cc9f0" opacity="0.68"/>
+  <g fill="#ffffff">
+    <circle cx="80" cy="92" r="4"/>
+    <circle cx="390" cy="118" r="5"/>
+    <circle cx="110" cy="330" r="3"/>
+    <circle cx="420" cy="290" r="4"/>
+    <circle cx="72" cy="450" r="3"/>
+  </g>
+  <text x="240" y="590" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="32" font-weight="700" fill="#ffffff">VU TRU TRONG</text>
+  <text x="240" y="636" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="36" font-weight="700" fill="#4cc9f0">MAT EM</text>
+</svg>

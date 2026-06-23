@@ -1,0 +1,394 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="admin-page">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Quản trị</p>
+      <h1>Quản lý phòng chiếu</h1>
+    </div>
+    <button class="button-link" id="toggleAddModalBtn">Thêm phòng</button>
+  </div>
+
+  <%- include('_nav') %>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <dialog id="addModal" class="modal-dialog">
+    <form class="admin-form" action="/admin/phong-chieu" method="POST">
+    <h2>Thêm phòng chiếu</h2>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label for="tenPhong">Tên phòng</label>
+        <input id="tenPhong" name="tenPhong" value="<%= values.tenPhong || '' %>" required>
+      </div>
+      <div class="form-group">
+        <label for="loaiPhong">Loại phòng</label>
+        <select id="loaiPhong" name="loaiPhong">
+          <% Object.entries(roomTypeLabels).forEach(([value, label]) => { %>
+            <option value="<%= value %>" <%= (values.loaiPhong || '2D') === value ? 'selected' : '' %>><%= label %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="soLuongGhe">Số lượng ghế</label>
+        <input id="soLuongGhe" name="soLuongGhe" type="number" min="1" value="<%= values.soLuongGhe || 1 %>" required>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="button-link" type="submit">Lưu phòng</button>
+        <button class="button-link button-secondary" type="button" id="cancelAddModalBtn">Hủy</button>
+    </div>
+  </form>
+  </dialog>
+
+  <% if (!items.length) { %>
+    <div class="empty-state">
+      <h2>Chưa có phòng chiếu</h2>
+      <p>Thêm phòng chiếu đầu tiên để bắt đầu tạo sơ đồ ghế.</p>
+    </div>
+  <% } else { %>
+    <div class="admin-room-list">
+      <% items.forEach((item) => { %>
+        <% const editFormId = `edit-room-${item._id}`; %>
+        <% const deleteFormId = `delete-room-${item._id}`; %>
+        <% const seats = item.seats || []; %>
+        <% const seatsByRow = new Map(); %>
+        <% seats.forEach((seat) => { %>
+          <% const rowName = seat.hangGhe || '?'; %>
+          <% if (!seatsByRow.has(rowName)) { seatsByRow.set(rowName, []); } %>
+          <% seatsByRow.get(rowName).push(seat); %>
+        <% }) %>
+        <% const seatRows = Array.from(seatsByRow.entries()).sort(([a], [b]) => a.localeCompare(b, 'vi', { numeric: true })); %>
+        <% seatRows.forEach(([, rowSeats]) => rowSeats.sort((a, b) => Number(a.soGhe) - Number(b.soGhe))); %>
+
+        <article class="admin-room-card">
+          <div class="admin-room-summary">
+            <div>
+              <span class="admin-room-type"><%= item.loaiPhong %></span>
+              <h2><%= item.tenPhong %></h2>
+              <div class="admin-room-meta">
+                <span><%= seats.length %> ghế đã tạo</span>
+                <span><%= seatRows.length %> hàng ghế</span>
+                <span><%= item.soLuongGhe %> ghế khai báo</span>
+              </div>
+            </div>
+
+            <div class="admin-room-actions">
+              <button class="button-link admin-room-detail-toggle" type="button" data-target="room-detail-<%= item._id %>">Chi tiết phòng</button>
+              <button class="button-link button-secondary admin-room-edit-toggle" type="button" data-target="room-edit-<%= item._id %>">Sửa phòng</button>
+              <form id="<%= deleteFormId %>" action="/admin/phong-chieu/<%= item._id %>" method="POST">
+                <input type="hidden" name="_method" value="DELETE">
+              </form>
+              <button class="button-link button-secondary" form="<%= deleteFormId %>" type="submit" onclick="return confirm('Bạn có chắc chắn muốn xóa phòng chiếu này?');">Xóa</button>
+            </div>
+          </div>
+
+          <dialog class="modal-dialog admin-room-edit-dialog" id="room-edit-<%= item._id %>">
+            <form id="<%= editFormId %>" class="admin-form" action="/admin/phong-chieu/<%= item._id %>" method="POST">
+              <input type="hidden" name="_method" value="PUT">
+              <input type="hidden" name="maPhong" value="<%= item.maPhong %>">
+              <h2>Sửa phòng chiếu</h2>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>Tên phòng</label>
+                  <input name="tenPhong" value="<%= item.tenPhong %>" required>
+                </div>
+                <div class="form-group">
+                  <label>Loại phòng</label>
+                  <select name="loaiPhong">
+                    <% Object.entries(roomTypeLabels).forEach(([value, label]) => { %>
+                      <option value="<%= value %>" <%= item.loaiPhong === value ? 'selected' : '' %>><%= label %></option>
+                    <% }) %>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Số lượng ghế</label>
+                  <input name="soLuongGhe" type="number" min="1" value="<%= item.soLuongGhe %>" required>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="button-link" type="submit">Lưu phòng</button>
+                <button class="button-link button-secondary admin-room-dialog-close" type="button" data-target="room-edit-<%= item._id %>">Đóng</button>
+              </div>
+            </form>
+          </dialog>
+
+          <dialog class="modal-dialog admin-room-detail-dialog" id="room-detail-<%= item._id %>">
+            <div class="admin-room-detail-header">
+              <div>
+                <span class="admin-room-type"><%= item.loaiPhong %></span>
+                <h2><%= item.tenPhong %></h2>
+              </div>
+              <button class="button-link button-secondary admin-room-dialog-close" type="button" data-target="room-detail-<%= item._id %>">Đóng</button>
+            </div>
+
+            <div class="screen-indicator admin-room-screen">Màn hình</div>
+
+            <% if (!seatRows.length) { %>
+              <div class="admin-room-empty-seat-map">
+                Chưa có ghế. Dùng form tạo tự động bên dưới để tạo sơ đồ ghế cho phòng này.
+              </div>
+            <% } else { %>
+              <div class="seat-map admin-room-seat-map">
+                <% seatRows.forEach(([rowName, rowSeats]) => { %>
+                  <div class="seat-row">
+                    <div class="seat-row-label"><%= rowName %></div>
+                    <div class="seat-row-grid">
+                      <% rowSeats.forEach((seat) => { %>
+                        <% const seatClass = seat.trangThai === 'hoat_dong' ? 'seat-available' : (seat.trangThai === 'bao_tri' ? 'seat-held' : 'seat-booked'); %>
+                        <button
+                          class="seat-choice admin-seat-map-button"
+                          type="button"
+                          data-target="seat-inline-editor-<%= seat._id %>"
+                          aria-pressed="false"
+                          aria-label="Chỉnh ghế <%= seat.hangGhe %><%= seat.soGhe %> - <%= seatStatusLabels[seat.trangThai] || seat.trangThai %>"
+                        >
+                          <span class="seat-box <%= seatClass %>" aria-label="<%= seat.hangGhe %><%= seat.soGhe %> - <%= seatStatusLabels[seat.trangThai] || seat.trangThai %>">
+                            <%= seat.hangGhe %><%= seat.soGhe %>
+                          </span>
+                        </button>
+                      <% }) %>
+                    </div>
+                  </div>
+                <% }) %>
+              </div>
+
+              <div class="seat-legend admin-room-seat-legend">
+                <span><i class="legend-box seat-available"></i> Hoạt động</span>
+                <span><i class="legend-box seat-held"></i> Bảo trì</span>
+                <span><i class="legend-box seat-booked"></i> Ngừng sử dụng</span>
+              </div>
+
+              <div class="admin-room-seat-inline-editor-wrap">
+                <div class="admin-seat-inline-empty">
+                  Chọn một ghế trên sơ đồ để cập nhật loại ghế hoặc trạng thái.
+                </div>
+
+                <% seats.forEach((seat) => { %>
+                  <% const seatClass = seat.trangThai === 'hoat_dong' ? 'seat-available' : (seat.trangThai === 'bao_tri' ? 'seat-held' : 'seat-booked'); %>
+                  <% const seatEditFormId = `edit-seat-${seat._id}`; %>
+                  <% const seatDeleteFormId = `delete-seat-${seat._id}`; %>
+                  <div class="admin-seat-inline-editor" id="seat-inline-editor-<%= seat._id %>" hidden>
+                    <div class="admin-seat-inline-editor-header">
+                      <div>
+                        <span class="admin-room-type">Ghế đang chọn</span>
+                        <h3><%= seat.hangGhe %><%= seat.soGhe %></h3>
+                      </div>
+                      <span class="seat-box <%= seatClass %>"><%= seat.hangGhe %><%= seat.soGhe %></span>
+                    </div>
+
+                    <form id="<%= seatEditFormId %>" class="admin-form admin-seat-inline-form" action="/admin/ghe/<%= seat._id %>" method="POST">
+                      <input type="hidden" name="_method" value="PUT">
+                      <input type="hidden" name="maGhe" value="<%= seat.maGhe %>">
+                      <input type="hidden" name="phongChieu" value="<%= item._id %>">
+                      <input type="hidden" name="hangGhe" value="<%= seat.hangGhe %>">
+                      <input type="hidden" name="soGhe" value="<%= seat.soGhe %>">
+
+                      <div class="admin-seat-inline-grid">
+                        <div class="form-group">
+                          <label>Loại ghế</label>
+                          <select name="loaiGhe">
+                            <% Object.entries(seatTypeLabels).forEach(([value, label]) => { %>
+                              <option value="<%= value %>" <%= seat.loaiGhe === value ? 'selected' : '' %>><%= label %></option>
+                            <% }) %>
+                          </select>
+                        </div>
+                        <div class="form-group">
+                          <label>Trạng thái</label>
+                          <select name="trangThai">
+                            <% Object.entries(seatStatusLabels).forEach(([value, label]) => { %>
+                              <option value="<%= value %>" <%= seat.trangThai === value ? 'selected' : '' %>><%= label %></option>
+                            <% }) %>
+                          </select>
+                        </div>
+                      </div>
+                    </form>
+
+                    <form id="<%= seatDeleteFormId %>" action="/admin/ghe/<%= seat._id %>" method="POST">
+                      <input type="hidden" name="_method" value="DELETE">
+                    </form>
+
+                    <div class="form-actions admin-seat-inline-actions">
+                      <button class="button-link" form="<%= seatEditFormId %>" type="submit">Lưu ghế</button>
+                      <button class="button-link button-secondary" form="<%= seatDeleteFormId %>" type="submit" onclick="return confirm('Xóa ghế này?');">Xóa ghế</button>
+                    </div>
+                  </div>
+                <% }) %>
+              </div>
+            <% } %>
+
+            <div class="admin-room-seat-tools">
+              <form class="admin-form admin-room-seat-tool-form" action="/admin/ghe/tao-tu-dong" method="POST">
+                <input type="hidden" name="phongChieu" value="<%= item._id %>">
+                <h3>Tạo ghế tự động</h3>
+                <div class="admin-room-seat-tool-grid">
+                  <div class="form-group">
+                    <label>Hàng ghế</label>
+                    <input name="hangGhe" placeholder="A, B, C" required>
+                  </div>
+                  <div class="form-group">
+                    <label>Số ghế mỗi hàng</label>
+                    <input name="soGheMoiHang" type="number" min="1" value="10" required>
+                  </div>
+                  <div class="form-group">
+                    <label>Loại ghế</label>
+                    <select name="loaiGhe">
+                      <% Object.entries(seatTypeLabels).forEach(([value, label]) => { %>
+                        <option value="<%= value %>"><%= label %></option>
+                      <% }) %>
+                    </select>
+                  </div>
+                </div>
+                <button class="button-link" type="submit">Tạo ghế</button>
+              </form>
+
+              <form class="admin-form admin-room-seat-tool-form" action="/admin/ghe" method="POST">
+                <input type="hidden" name="phongChieu" value="<%= item._id %>">
+                <h3>Thêm ghế lẻ</h3>
+                <div class="admin-room-seat-tool-grid">
+                  <div class="form-group">
+                    <label>Hàng</label>
+                    <input name="hangGhe" placeholder="A" required>
+                  </div>
+                  <div class="form-group">
+                    <label>Số ghế</label>
+                    <input name="soGhe" type="number" min="1" required>
+                  </div>
+                  <div class="form-group">
+                    <label>Loại ghế</label>
+                    <select name="loaiGhe">
+                      <% Object.entries(seatTypeLabels).forEach(([value, label]) => { %>
+                        <option value="<%= value %>"><%= label %></option>
+                      <% }) %>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label>Trạng thái</label>
+                    <select name="trangThai">
+                      <% Object.entries(seatStatusLabels).forEach(([value, label]) => { %>
+                        <option value="<%= value %>"><%= label %></option>
+                      <% }) %>
+                    </select>
+                  </div>
+                </div>
+                <button class="button-link" type="submit">Thêm ghế</button>
+              </form>
+            </div>
+
+          </dialog>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.getElementById('toggleAddModalBtn');
+    const cancelBtn = document.getElementById('cancelAddModalBtn');
+    const modal = document.getElementById('addModal');
+
+    const hasError = "<%= !!error %>" === "true";
+    if (hasError && modal) {
+      modal.showModal();
+    }
+
+    if (toggleBtn && modal) {
+      toggleBtn.addEventListener('click', () => {
+        modal.showModal();
+      });
+    }
+
+    if (cancelBtn && modal) {
+      cancelBtn.addEventListener('click', () => {
+        modal.close();
+      });
+    }
+
+    document.querySelectorAll('.admin-room-detail-toggle, .admin-room-edit-toggle').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.getElementById(button.dataset.target)?.showModal();
+      });
+    });
+
+    const selectSeatButton = (button, shouldScroll = true) => {
+        const roomDialog = button.closest('.admin-room-detail-dialog');
+        const editor = document.getElementById(button.dataset.target);
+
+        if (!roomDialog || !editor) {
+          return;
+        }
+
+        roomDialog.querySelectorAll('.admin-seat-map-button').forEach((seatButton) => {
+          seatButton.classList.remove('is-selected');
+          seatButton.setAttribute('aria-pressed', 'false');
+        });
+
+        roomDialog.querySelectorAll('.admin-seat-inline-editor').forEach((panel) => {
+          panel.hidden = true;
+        });
+
+        const emptyState = roomDialog.querySelector('.admin-seat-inline-empty');
+        if (emptyState) {
+          emptyState.hidden = true;
+        }
+
+        button.classList.add('is-selected');
+        button.setAttribute('aria-pressed', 'true');
+        editor.hidden = false;
+        if (shouldScroll) {
+          editor.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+    };
+
+    document.querySelectorAll('.admin-seat-map-button').forEach((button) => {
+      button.addEventListener('click', () => {
+        selectSeatButton(button);
+      });
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const activeRoomId = params.get('room');
+    const activeSeatId = params.get('seat');
+
+    if (activeRoomId) {
+      const roomDialog = document.getElementById(`room-detail-${activeRoomId}`);
+
+      if (roomDialog) {
+        roomDialog.showModal();
+
+        if (activeSeatId) {
+          const target = `seat-inline-editor-${activeSeatId}`;
+          const seatButton = Array.from(roomDialog.querySelectorAll('.admin-seat-map-button'))
+            .find((button) => button.dataset.target === target);
+
+          if (seatButton) {
+            selectSeatButton(seatButton, false);
+          }
+        }
+      }
+    }
+
+    document.querySelectorAll('.admin-room-dialog-close').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.getElementById(button.dataset.target)?.close();
+      });
+    });
+
+    document.querySelectorAll('.admin-room-detail-dialog, .admin-room-edit-dialog').forEach((dialog) => {
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+          dialog.close();
+        }
+      });
+    });
+  });
+</script>
+<%- include('../layouts/footer') %>

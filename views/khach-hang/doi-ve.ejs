@@ -1,0 +1,210 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="page-heading">
+  <p class="eyebrow">Khách hàng</p>
+  <h1>Đổi vé</h1>
+  <p>Chọn vé đã mua, chọn suất chiếu và ghế mới. Nhân viên sẽ duyệt nếu vé còn đủ điều kiện đổi.</p>
+</section>
+
+<% if (error) { %>
+  <div class="alert alert-error"><%= error %></div>
+<% } %>
+
+<% if (success) { %>
+  <div class="alert alert-success"><%= success %></div>
+<% } %>
+
+<section class="exchange-layout">
+  <section class="summary-card exchange-main-card">
+    <div class="exchange-card-header">
+      <div>
+        <p class="eyebrow">Quy trình đổi vé</p>
+        <h2>Thông tin đổi vé</h2>
+      </div>
+      <span class="status-pill exchange-policy-pill">Duyệt bởi nhân viên</span>
+    </div>
+
+    <div class="exchange-step-strip" aria-label="Các bước đổi vé">
+      <span><strong>1</strong> Chọn vé</span>
+      <span><strong>2</strong> Chọn suất mới</span>
+      <span><strong>3</strong> Gửi yêu cầu</span>
+    </div>
+
+    <form class="exchange-picker" action="/khach-hang/doi-ve" method="GET">
+      <div class="form-group">
+        <label for="veId">Vé cần đổi</label>
+        <select id="veId" name="veId" required>
+          <option value="">Chọn vé còn đủ điều kiện</option>
+          <% tickets.forEach((ticket) => { %>
+            <option value="<%= ticket._id %>" <%= values.veCu === ticket._id.toString() ? 'selected' : '' %>>
+              <%= ticket.label %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="phimId">Phim mới</label>
+        <select id="phimId" name="phimId" required>
+          <option value="">Chọn phim</option>
+          <% movies.forEach((movie) => { %>
+            <option value="<%= movie._id %>" <%= values.phim === movie._id.toString() ? 'selected' : '' %>>
+              <%= movie.tenPhim %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="suatChieuId">Suất chiếu mới</label>
+        <select id="suatChieuId" name="suatChieuId" <%= values.phim ? 'required' : '' %>>
+          <option value="">Chọn suất chiếu</option>
+          <% showtimes.forEach((showtime) => { %>
+            <option value="<%= showtime._id %>" <%= values.suatChieuMoi === showtime._id.toString() ? 'selected' : '' %>>
+              <%= showtime.label %>
+            </option>
+          <% }) %>
+        </select>
+      </div>
+
+      <div class="filter-actions exchange-picker-actions">
+        <button class="button-link" type="submit">Hiển thị ghế</button>
+      </div>
+    </form>
+
+    <% if (!tickets.length) { %>
+      <section class="empty-state exchange-empty-state">
+        <h2>Không có vé đủ điều kiện đổi</h2>
+        <p>Vé cần đổi phải đã thanh toán, chưa sử dụng, chưa có yêu cầu đổi đang chờ duyệt và còn trước giờ chiếu ít nhất 30 phút.</p>
+      </section>
+    <% } %>
+
+    <% if (selectedTicket) { %>
+      <section class="exchange-summary-panel exchange-current-ticket">
+        <h2>Vé hiện tại</h2>
+        <dl class="summary-list">
+          <div>
+            <dt>Mã vé</dt>
+            <dd><%= selectedTicket.maVe %></dd>
+          </div>
+          <div>
+            <dt>Phim</dt>
+            <dd><%= selectedTicket.datGhe.suatChieu.phim.tenPhim %></dd>
+          </div>
+          <div>
+            <dt>Suất cũ</dt>
+            <dd><%= new Date(selectedTicket.datGhe.suatChieu.ngayChieu).toLocaleDateString('vi-VN') %> <%= selectedTicket.datGhe.suatChieu.gioBatDau %></dd>
+          </div>
+          <div>
+            <dt>Ghế cũ</dt>
+            <dd><%= selectedTicket.datGhe.ghe.hangGhe %><%= selectedTicket.datGhe.ghe.soGhe %></dd>
+          </div>
+        </dl>
+      </section>
+    <% } %>
+
+    <% if (selectedShowtime) { %>
+      <form class="exchange-request-form" action="/khach-hang/doi-ve" method="POST">
+        <input type="hidden" name="veCu" value="<%= values.veCu %>">
+        <input type="hidden" name="phim" value="<%= values.phim %>">
+        <input type="hidden" name="suatChieuMoi" value="<%= selectedShowtime._id %>">
+
+        <section class="exchange-summary-panel exchange-new-showtime">
+          <h2>Suất mới</h2>
+          <dl class="summary-list">
+            <div>
+              <dt>Phim</dt>
+              <dd><%= selectedShowtime.phim.tenPhim %></dd>
+            </div>
+            <div>
+              <dt>Thời gian</dt>
+              <dd><%= new Date(selectedShowtime.ngayChieu).toLocaleDateString('vi-VN') %> <%= selectedShowtime.gioBatDau %> - <%= selectedShowtime.gioKetThuc %></dd>
+            </div>
+            <div>
+              <dt>Phòng</dt>
+              <dd><%= selectedShowtime.phongChieu.tenPhong %></dd>
+            </div>
+            <div>
+              <dt>Chênh lệch dự kiến</dt>
+              <dd><%= priceDiff.toLocaleString('vi-VN') %> VND</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="staff-section">
+          <h2>Chọn ghế mới</h2>
+          <div class="screen-indicator">Màn hình</div>
+          <div class="seat-map">
+            <% seatRows.forEach((row) => { %>
+              <div class="seat-row">
+                <div class="seat-row-label"><%= row.rowName %></div>
+                <div class="seat-row-grid">
+                  <% row.seats.forEach((seat) => { %>
+                    <% if (seat.isAvailable) { %>
+                      <label class="seat-choice">
+                        <input
+                          type="radio"
+                          name="gheMoi"
+                          value="<%= seat._id %>"
+                          <%= seat.isSelected ? 'checked' : '' %>
+                          required
+                        >
+                        <span class="seat-box seat-available"><%= seat.hangGhe %><%= seat.soGhe %></span>
+                      </label>
+                    <% } else { %>
+                      <span class="seat-choice">
+                        <span class="seat-box seat-booked" aria-label="<%= seat.statusLabel %>"><%= seat.hangGhe %><%= seat.soGhe %></span>
+                      </span>
+                    <% } %>
+                  <% }) %>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+          <div class="seat-legend" aria-label="Chú thích trạng thái ghế">
+            <span><i class="legend-box seat-available"></i> Trống</span>
+            <span><i class="legend-box seat-booked"></i> Đã đặt hoặc đang giữ</span>
+            <span><i class="legend-box seat-selected"></i> Đang chọn</span>
+          </div>
+        </section>
+
+        <div class="form-group">
+          <label for="lyDo">Lý do đổi vé</label>
+          <textarea id="lyDo" name="lyDo" rows="4" required><%= values.lyDo || '' %></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button class="button-link" type="submit">Gửi yêu cầu đổi vé</button>
+        </div>
+      </form>
+    <% } else if (values.phim) { %>
+      <section class="empty-state exchange-empty-state">
+        <h2>Chọn suất chiếu mới</h2>
+        <p>Hãy chọn một suất chiếu còn đủ thời gian đổi vé để hiển thị sơ đồ ghế.</p>
+      </section>
+    <% } %>
+  </section>
+
+  <aside class="summary-card exchange-history-card">
+    <h2>Yêu cầu đã gửi</h2>
+    <% if (requests.length) { %>
+      <div class="request-list">
+        <% requests.forEach((request) => { %>
+          <article class="request-item exchange-request-item">
+            <div>
+              <strong><%= request.maYeuCau %></strong>
+              <p><%= request.oldTicket ? request.oldTicket.maVe : '' %></p>
+              <p><%= request.newInfo %></p>
+              <p>Chênh lệch: <%= Number(request.phiChenhLech || request.suggestedDiff || 0).toLocaleString('vi-VN') %> VND</p>
+            </div>
+            <span class="status-pill"><%= request.trangThaiLabel %></span>
+          </article>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <p>Bạn chưa gửi yêu cầu đổi vé nào.</p>
+    <% } %>
+  </aside>
+</section>
+
+<%- include('../layouts/footer') %>

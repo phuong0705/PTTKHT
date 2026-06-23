@@ -1,0 +1,53 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="booking-main full-width">
+  <div class="section-heading">
+    <p class="eyebrow">Bước 3</p>
+    <h1>Chọn combo</h1>
+    <p>Ghế đã được giữ tạm thời. Bạn có thể chọn combo bắp nước hoặc tiếp tục xác nhận đơn.</p>
+  </div>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <form class="combo-form" action="/dat-ve/<%= order._id %>/combo" method="POST">
+    <% if (combos.length) { %>
+      <div class="combo-grid">
+        <% combos.forEach((combo) => { %>
+          <article class="combo-card">
+            <div>
+              <h2><%= combo.tenCombo %></h2>
+              <p><%= combo.moTa || 'Combo tại rạp.' %></p>
+              <p><strong><%= combo.giaBan.toLocaleString('vi-VN') %> VND</strong></p>
+              <p>Còn lại: <%= combo.soLuongConLai %></p>
+            </div>
+            <div class="form-group">
+              <label for="combo-<%= combo._id %>">Số lượng</label>
+              <input
+                id="combo-<%= combo._id %>"
+                name="soLuong[<%= combo._id %>]"
+                type="number"
+                min="0"
+                max="<%= combo.soLuongConLai %>"
+                value="<%= selectedQuantityMap[combo._id.toString()] || 0 %>"
+              >
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <section class="empty-state">
+        <h2>Chưa có combo</h2>
+        <p>Hiện không có combo còn hàng.</p>
+      </section>
+    <% } %>
+
+    <div class="form-actions">
+      <button class="button-link" type="submit">Lưu combo và xác nhận</button>
+      <a class="text-link" href="/dat-ve/<%= order._id %>/xac-nhan">Bỏ qua combo</a>
+    </div>
+  </form>
+</section>
+
+<%- include('../layouts/footer') %>

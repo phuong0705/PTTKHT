@@ -1,0 +1,71 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="page-heading">
+  <p class="eyebrow">Danh sách phim</p>
+  <h1>Phim tại rạp</h1>
+  <p>Tìm kiếm phim theo tên, thể loại hoặc trạng thái công chiếu.</p>
+</section>
+
+<form class="filter-bar" action="/phim" method="GET">
+  <div class="form-group">
+    <label for="tenPhim">Tên phim</label>
+    <input id="tenPhim" name="tenPhim" type="search" value="<%= filters.tenPhim %>" placeholder="Nhập tên phim">
+  </div>
+
+  <div class="form-group">
+    <label for="theLoai">Thể loại</label>
+    <select id="theLoai" name="theLoai">
+      <option value="">Tất cả thể loại</option>
+      <% genres.forEach((genre) => { %>
+        <option value="<%= genre %>" <%= filters.theLoai === genre ? 'selected' : '' %>><%= genre %></option>
+      <% }) %>
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label for="trangThaiCongChieu">Trạng thái</label>
+    <select id="trangThaiCongChieu" name="trangThaiCongChieu">
+      <option value="">Tất cả trạng thái</option>
+      <% statuses.forEach((status) => { %>
+        <option
+          value="<%= status.value %>"
+          <%= filters.trangThaiCongChieu === status.value ? 'selected' : '' %>
+        ><%= status.label %></option>
+      <% }) %>
+    </select>
+  </div>
+
+  <div class="filter-actions">
+    <button class="button-link" type="submit">Lọc phim</button>
+    <a class="text-link" href="/phim">Xóa lọc</a>
+  </div>
+</form>
+
+<% if (movies.length) { %>
+  <div class="movie-grid">
+    <% movies.forEach((movie) => { %>
+      <article class="movie-card">
+        <a class="poster-frame" href="/phim/<%= movie._id %>">
+          <img src="<%= movie.posterUrl %>" alt="Poster <%= movie.tenPhim %>">
+        </a>
+        <div class="movie-card-body">
+          <span class="status-pill"><%= movie.trangThaiLabel %></span>
+          <h2><a href="/phim/<%= movie._id %>"><%= movie.tenPhim %></a></h2>
+          <p><%= movie.theLoai %></p>
+          <p><%= movie.thoiLuong %> phút</p>
+          <div class="card-actions">
+            <a class="button-link" href="/phim/<%= movie._id %>">Xem chi tiết</a>
+            <a class="button-link button-secondary" href="/dat-ve/phim/<%= movie._id %>">Đặt vé</a>
+          </div>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+<% } else { %>
+  <section class="empty-state">
+    <h2>Không tìm thấy phim</h2>
+    <p>Thử thay đổi từ khóa hoặc bỏ bớt điều kiện lọc.</p>
+  </section>
+<% } %>
+
+<%- include('../layouts/footer') %>

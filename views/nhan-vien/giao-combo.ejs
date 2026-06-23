@@ -1,0 +1,78 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="staff-page">
+  <div class="section-heading">
+    <p class="eyebrow">Nhân viên</p>
+    <h1>Giao combo</h1>
+    <p>Nhap ma don hoac ma ve de xem combo trong don va xac nhan da giao.</p>
+  </div>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <form class="auth-panel staff-search-form" action="/nhan-vien/giao-combo" method="POST">
+    <div class="form-group">
+      <label for="maDonHoacMaVe">Mã đơn hoac ma ve</label>
+      <input id="maDonHoacMaVe" name="maDonHoacMaVe" type="text" required>
+    </div>
+    <div class="form-actions">
+      <button class="button-link" type="submit">Tim combo</button>
+    </div>
+  </form>
+
+  <% if (order) { %>
+    <section class="summary-card staff-result-card">
+      <h2>Don <%= order.maDatVe %></h2>
+      <dl class="summary-list">
+        <div>
+          <dt>Trạng thái don</dt>
+          <dd><%= order.trangThai %></dd>
+        </div>
+        <div>
+          <dt>Khách hàng</dt>
+          <dd><%= order.khachHang?.hoTen || 'Khách tại quầy' %></dd>
+        </div>
+        <% if (ticket) { %>
+          <div>
+            <dt>Tra cứu bằng vé</dt>
+            <dd><%= ticket.maVe %></dd>
+          </div>
+        <% } %>
+      </dl>
+
+      <h2>Combo trong đơn</h2>
+      <% if (comboDetails.length) { %>
+        <div class="line-items">
+          <% comboDetails.forEach((detail) => { %>
+            <div class="line-item">
+              <div>
+                <strong><%= detail.combo?.tenCombo || 'Combo' %></strong>
+                <p>
+                  <%= detail.soLuong %> x <%= detail.donGia.toLocaleString('vi-VN') %> VND
+                  - <%= deliveryStatusLabels[detail.trangThaiGiao] || detail.trangThaiGiao %>
+                </p>
+              </div>
+              <strong><%= detail.thanhTien.toLocaleString('vi-VN') %> VND</strong>
+            </div>
+          <% }) %>
+        </div>
+
+        <form action="/nhan-vien/giao-combo" method="POST">
+          <input type="hidden" name="donDatVeId" value="<%= order._id %>">
+          <div class="form-actions">
+            <button class="button-link" type="submit" name="action" value="xacNhanGiao">Xác nhận đã giao combo</button>
+          </div>
+        </form>
+      <% } else { %>
+        <p>Đơn này không có combo.</p>
+      <% } %>
+    </section>
+  <% } %>
+</section>
+
+<%- include('../layouts/footer') %>

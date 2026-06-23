@@ -1,0 +1,154 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="admin-page">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Quản trị</p>
+      <h1>Quản lý nhân viên</h1>
+    </div>
+    <button class="button-link" id="toggleAddModalBtn">Thêm nhân viên</button>
+  </div>
+
+  <%- include('_nav') %>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <dialog id="addModal" class="modal-dialog">
+    <form class="admin-form" action="/admin/nhan-vien" method="POST">
+    <h2>Thêm nhân viên</h2>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label for="hoTen">Họ tên</label>
+        <input id="hoTen" name="hoTen" value="<%= values.hoTen || '' %>" required>
+      </div>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input id="email" type="email" name="email" value="<%= values.email || '' %>" required>
+      </div>
+      <div class="form-group">
+        <label for="soDienThoai">Số điện thoại</label>
+        <input id="soDienThoai" name="soDienThoai" value="<%= values.soDienThoai || '' %>" required>
+      </div>
+      <div class="form-group">
+        <label for="vaiTro">Vai trò</label>
+        <select id="vaiTro" name="vaiTro" required>
+          <option value="">Chọn vai trò...</option>
+          <% data.roles.forEach(role => { %>
+            <option value="<%= role._id %>" <%= (values.vaiTro === role._id.toString()) ? 'selected' : '' %>><%= role.tenVaiTro %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="taiKhoan">Tài khoản liên kết (tùy chọn)</label>
+        <select id="taiKhoan" name="taiKhoan">
+          <option value="">-- Tạo tự động --</option>
+          <% data.accounts.forEach(acc => { %>
+            <option value="<%= acc._id %>" <%= (values.taiKhoan === acc._id.toString()) ? 'selected' : '' %>><%= acc.tenDangNhap %></option>
+          <% }) %>
+        </select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="button-link" type="submit">Lưu nhân viên</button>
+        <button class="button-link button-secondary" type="button" id="cancelAddModalBtn">Hủy</button>
+    </div>
+  </form>
+  </dialog>
+
+  <div class="admin-table-wrapper">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Mã NV</th>
+          <th>Họ tên</th>
+          <th>Email</th>
+          <th>Số điện thoại</th>
+          <th>Vai trò</th>
+          <th>Tài khoản</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.items.forEach((item) => { %>
+          <% const editFormId = `edit-employee-${item._id}`; %>
+          <% const deleteFormId = `delete-employee-${item._id}`; %>
+          <tr>
+            <td>
+              <form id="<%= editFormId %>" action="/admin/nhan-vien/<%= item._id %>" method="POST">
+                <input type="hidden" name="_method" value="PUT">
+              </form>
+              <input type="hidden" form="<%= editFormId %>" name="maNV" value="<%= item.maNV %>">
+              <span class="admin-readonly-code"><%= item.maNV %></span>
+            </td>
+            <td><input form="<%= editFormId %>" name="hoTen" value="<%= item.hoTen %>" required></td>
+            <td><input form="<%= editFormId %>" type="email" name="email" value="<%= item.email %>" required></td>
+            <td><input form="<%= editFormId %>" name="soDienThoai" value="<%= item.soDienThoai %>" required style="width: 120px;"></td>
+            <td>
+              <select form="<%= editFormId %>" name="vaiTro" required>
+                <% data.roles.forEach(role => { %>
+                  <option value="<%= role._id %>" <%= (item.vaiTro && item.vaiTro._id.toString() === role._id.toString()) ? 'selected' : '' %>><%= role.tenVaiTro %></option>
+                <% }) %>
+              </select>
+            </td>
+            <td>
+              <% if (item.taiKhoan) { %>
+                <span class="badge" style="background: rgba(255,255,255,0.1);"><%= item.taiKhoan.tenDangNhap %></span>
+              <% } else { %>
+                <em style="opacity: 0.5;">Không có</em>
+              <% } %>
+            </td>
+            <td class="admin-actions">
+              <button class="button-link" form="<%= editFormId %>" type="submit">Lưu</button>
+              <form id="<%= deleteFormId %>" action="/admin/nhan-vien/<%= item._id %>" method="POST" style="display:inline;">
+                <input type="hidden" name="_method" value="DELETE">
+              </form>
+              <button class="button-link button-secondary" form="<%= deleteFormId %>" type="submit" onclick="return confirm('Bạn có chắc chắn muốn xóa nhân viên này?');">Xóa</button>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<style>
+  .badge {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.85em;
+  }
+</style>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.getElementById('toggleAddModalBtn');
+    const cancelBtn = document.getElementById('cancelAddModalBtn');
+    const modal = document.getElementById('addModal');
+
+    const hasError = "<%= !!error %>" === "true";
+    if (hasError && modal) {
+      modal.showModal();
+    }
+
+    if (toggleBtn && modal) {
+      toggleBtn.addEventListener('click', () => {
+        modal.showModal();
+      });
+    }
+
+    if (cancelBtn && modal) {
+      cancelBtn.addEventListener('click', () => {
+        modal.close();
+      });
+    }
+  });
+</script>
+<%- include('../layouts/footer') %>

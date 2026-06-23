@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="700" viewBox="0 0 1600 700" role="img" aria-label="Banner phim mặc định">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111827"/>
+      <stop offset="0.55" stop-color="#1d2433"/>
+      <stop offset="1" stop-color="#3a1414"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="26%" r="45%">
+      <stop offset="0" stop-color="#b3261e" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#b3261e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1600" height="700" fill="url(#bg)"/>
+  <rect width="1600" height="700" fill="url(#glow)"/>
+  <g opacity="0.18" fill="none" stroke="#ffffff" stroke-width="3">
+    <path d="M1060 120h260v460h-260z"/>
+    <path d="M1115 170h150M1115 240h150M1115 310h150M1115 380h150M1115 450h150"/>
+  </g>
+  <text x="120" y="380" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="82" font-weight="700">Rạp Chiếu Phim</text>
+</svg>

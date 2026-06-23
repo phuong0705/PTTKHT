@@ -1,0 +1,51 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="ticket-detail-layout">
+  <aside class="ticket-qr-card">
+    <img src="<%= ticket.maQR %>" alt="QR <%= ticket.maVe %>">
+    <h1><%= ticket.maVe %></h1>
+  </aside>
+
+  <section class="summary-card">
+    <h2>Thông tin vé</h2>
+    <dl class="summary-list">
+      <div>
+        <dt>Phim</dt>
+        <dd><%= ticket.datGhe.suatChieu.phim.tenPhim %></dd>
+      </div>
+      <div>
+        <dt>Suất chiếu</dt>
+        <dd>
+          <%= new Date(ticket.datGhe.suatChieu.ngayChieu).toLocaleDateString('vi-VN') %>,
+          <%= ticket.datGhe.suatChieu.gioBatDau %> - <%= ticket.datGhe.suatChieu.gioKetThuc %>
+        </dd>
+      </div>
+      <div>
+        <dt>Phòng</dt>
+        <dd><%= ticket.datGhe.suatChieu.phongChieu.tenPhong %> - <%= ticket.datGhe.suatChieu.phongChieu.loaiPhong %></dd>
+      </div>
+      <div>
+        <dt>Ghế</dt>
+        <dd><%= ticket.datGhe.ghe.hangGhe %><%= ticket.datGhe.ghe.soGhe %></dd>
+      </div>
+      <div>
+        <dt>Thanh toán</dt>
+        <dd><%= ticket.trangThaiThanhToanLabel %></dd>
+      </div>
+      <div>
+        <dt>Sử dụng</dt>
+        <dd><%= ticket.trangThaiSuDungLabel %></dd>
+      </div>
+    </dl>
+
+    <div class="form-actions">
+      <a class="button-link" href="/ve">Vé của tôi</a>
+      <% if (ticket.coTheDoiVe) { %>
+        <a class="button-link button-secondary" href="/khach-hang/doi-ve?veId=<%= ticket._id %>">Đổi vé</a>
+      <% } %>
+      <a class="text-link" href="/khach-hang/yeu-cau-huy-hoan">Yêu cầu hủy/hoàn</a>
+    </div>
+  </section>
+</section>
+
+<%- include('../layouts/footer') %>

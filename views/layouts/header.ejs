@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('theme') === 'dark') {
+          document.documentElement.classList.add('dark-theme');
+        }
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+  <link rel="stylesheet" href="/css/style.css?v=docs-sidebar-clean-1">
+</head>
+<% const isAdminArea = currentPath && currentPath.startsWith('/admin'); %>
+<body class="<%= isAdminArea ? 'admin-body dark-theme' : '' %>">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('theme') === 'dark') {
+          document.body.classList.add('dark-theme');
+        }
+      } catch (error) {}
+    })();
+  </script>
+  <% if (!isAdminArea) { %>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="/">Rạp Chiếu Phim</a>
+        <%- include('navbar') %>
+      </div>
+    </header>
+  <% } %>
+
+  <main class="<%= isAdminArea ? 'admin-main' : 'container main-content' %>">

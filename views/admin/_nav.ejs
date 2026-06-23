@@ -1,0 +1,73 @@
+<%
+  const adminLinkMap = (adminLinks || []).reduce((map, link) => {
+    map[link.key] = link;
+    return map;
+  }, {});
+
+  const sidebarGroups = [
+    {
+      title: 'Phim và lịch chiếu',
+      items: ['phim', 'suat-chieu', 'phong-chieu']
+    },
+    {
+      title: 'Dịch vụ rạp',
+      items: ['combo', 'voucher']
+    },
+    {
+      title: 'Người dùng và phân quyền',
+      items: ['tai-khoan']
+    },
+    {
+      title: 'Vận hành',
+      items: ['doi-ve', 'duyet-hoan-tien']
+    },
+    {
+      title: 'Thống kê & Báo cáo',
+      items: ['bao-cao']
+    }
+  ];
+
+  const iconLabels = {
+    dashboard: 'TQ',
+    'bao-cao': 'BC',
+    phim: 'PH',
+    'suat-chieu': 'SC',
+    'phong-chieu': 'PC',
+    combo: 'CB',
+    voucher: 'VC',
+    'tai-khoan': 'TK',
+    'doi-ve': 'DV',
+    'duyet-hoan-tien': 'HT'
+  };
+%>
+
+<aside class="admin-sidebar" aria-label="Quản lý admin">
+  <div class="admin-sidebar-brand">
+    <div>
+      <strong>Rạp Chiếu Phim</strong>
+      <span>Quản trị hệ thống</span>
+    </div>
+  </div>
+
+  <nav class="admin-sidebar-nav">
+    <% sidebarGroups.forEach((group) => { %>
+      <% const links = group.items.map((key) => adminLinkMap[key]).filter(Boolean); %>
+      <% if (links.length) { %>
+        <div class="admin-sidebar-group">
+          <% links.forEach((link) => { %>
+            <a class="<%= activeAdminPage === link.key ? 'active' : '' %>" href="<%= link.href %>">
+              <span><%= link.label %></span>
+            </a>
+          <% }) %>
+        </div>
+      <% } %>
+    <% }) %>
+  </nav>
+
+  <div class="admin-sidebar-footer">
+    <a href="/">Về trang chủ</a>
+    <form action="/logout" method="POST">
+      <button type="submit">Đăng xuất</button>
+    </form>
+  </div>
+</aside>

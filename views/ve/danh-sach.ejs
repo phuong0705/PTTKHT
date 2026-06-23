@@ -1,0 +1,43 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="page-heading">
+  <p class="eyebrow">Khách hàng</p>
+  <h1>Vé của tôi</h1>
+  <p>Danh sách vé đã phát hành từ các đơn đặt vé của bạn.</p>
+</section>
+
+<% if (tickets.length) { %>
+  <div class="ticket-list">
+    <% tickets.forEach((ticket) => { %>
+      <article class="summary-card ticket-list-item">
+        <div>
+          <h2><%= ticket.maVe %></h2>
+          <p><%= ticket.datGhe.suatChieu.phim.tenPhim %></p>
+          <p>
+            <%= new Date(ticket.datGhe.suatChieu.ngayChieu).toLocaleDateString('vi-VN') %>,
+            <%= ticket.datGhe.suatChieu.gioBatDau %> -
+            <%= ticket.datGhe.suatChieu.gioKetThuc %>
+          </p>
+        </div>
+        <div>
+          <p><strong>Ghế <%= ticket.datGhe.ghe.hangGhe %><%= ticket.datGhe.ghe.soGhe %></strong></p>
+          <p><%= ticket.trangThaiThanhToanLabel %> · <%= ticket.trangThaiSuDungLabel %></p>
+        </div>
+        <div class="ticket-actions">
+          <a class="button-link" href="/ve/<%= ticket._id %>">Xem chi tiết</a>
+          <% if (ticket.coTheDoiVe) { %>
+            <a class="button-link button-secondary" href="/khach-hang/doi-ve?veId=<%= ticket._id %>">Đổi vé</a>
+          <% } %>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+<% } else { %>
+  <section class="empty-state">
+    <h2>Chưa có vé</h2>
+    <p>Bạn chưa có vé nào được phát hành. Hãy đặt vé và thanh toán thành công để xem vé tại đây.</p>
+    <a class="button-link" href="/phim">Xem phim</a>
+  </section>
+<% } %>
+
+<%- include('../layouts/footer') %>

@@ -1,0 +1,152 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="admin-page">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Quản trị</p>
+      <h1>Quản lý khách hàng</h1>
+    </div>
+    <button class="button-link" id="toggleAddModalBtn">Thêm khách hàng</button>
+  </div>
+
+  <%- include('_nav') %>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <dialog id="addModal" class="modal-dialog">
+    <form class="admin-form" action="/admin/khach-hang" method="POST">
+    <h2>Thêm khách hàng</h2>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label for="hoTen">Họ tên</label>
+        <input id="hoTen" name="hoTen" value="<%= values.hoTen || '' %>" required>
+      </div>
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input id="email" type="email" name="email" value="<%= values.email || '' %>" required>
+      </div>
+      <div class="form-group">
+        <label for="soDienThoai">Số điện thoại</label>
+        <input id="soDienThoai" name="soDienThoai" value="<%= values.soDienThoai || '' %>" required>
+      </div>
+      <div class="form-group">
+        <label for="laThanhVien">Là thành viên web?</label>
+        <select id="laThanhVien" name="laThanhVien">
+          <option value="false" <%= values.laThanhVien === false ? 'selected' : '' %>>Không</option>
+          <option value="true" <%= values.laThanhVien === true ? 'selected' : '' %>>Có</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="diemThuong">Điểm thưởng</label>
+        <input id="diemThuong" type="number" name="diemThuong" min="0" value="<%= values.diemThuong || 0 %>" required>
+      </div>
+      <div class="form-group">
+        <label for="hangThanhVien">Hạng thành viên</label>
+        <select id="hangThanhVien" name="hangThanhVien">
+          <% Object.entries(data.memberRankLabels).forEach(([value, label]) => { %>
+            <option value="<%= value %>" <%= (values.hangThanhVien || 'thuong') === value ? 'selected' : '' %>><%= label %></option>
+          <% }) %>
+        </select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="button-link" type="submit">Lưu khách hàng</button>
+        <button class="button-link button-secondary" type="button" id="cancelAddModalBtn">Hủy</button>
+    </div>
+  </form>
+  </dialog>
+
+  <div class="admin-table-wrapper">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Mã KH</th>
+          <th>Họ tên</th>
+          <th>Email & SĐT</th>
+          <th>Thành viên web</th>
+          <th>Hạng</th>
+          <th>Điểm thưởng</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.items.forEach((item) => { %>
+          <% const editFormId = `edit-customer-${item._id}`; %>
+          <% const deleteFormId = `delete-customer-${item._id}`; %>
+          <tr>
+            <td>
+              <form id="<%= editFormId %>" action="/admin/khach-hang/<%= item._id %>" method="POST">
+                <input type="hidden" name="_method" value="PUT">
+              </form>
+              <input type="hidden" form="<%= editFormId %>" name="maKH" value="<%= item.maKH %>">
+              <span class="admin-readonly-code"><%= item.maKH %></span>
+            </td>
+            <td><input form="<%= editFormId %>" name="hoTen" value="<%= item.hoTen %>" required></td>
+            <td>
+              <div style="display: flex; flex-direction: column; gap: 4px;">
+                <input form="<%= editFormId %>" type="email" name="email" value="<%= item.email %>" required placeholder="Email">
+                <input form="<%= editFormId %>" name="soDienThoai" value="<%= item.soDienThoai %>" required placeholder="SĐT">
+              </div>
+            </td>
+            <td>
+              <select form="<%= editFormId %>" name="laThanhVien">
+                <option value="false" <%= !item.laThanhVien ? 'selected' : '' %>>Không</option>
+                <option value="true" <%= item.laThanhVien ? 'selected' : '' %>>Có</option>
+              </select>
+            </td>
+            <td>
+              <select form="<%= editFormId %>" name="hangThanhVien">
+                <% Object.entries(data.memberRankLabels).forEach(([value, label]) => { %>
+                  <option value="<%= value %>" <%= item.hangThanhVien === value ? 'selected' : '' %>><%= label %></option>
+                <% }) %>
+              </select>
+            </td>
+            <td>
+              <input form="<%= editFormId %>" type="number" name="diemThuong" min="0" value="<%= item.diemThuong %>" required style="width: 80px;">
+            </td>
+            <td class="admin-actions">
+              <button class="button-link" form="<%= editFormId %>" type="submit">Lưu</button>
+              <form id="<%= deleteFormId %>" action="/admin/khach-hang/<%= item._id %>" method="POST" style="display:inline;">
+                <input type="hidden" name="_method" value="DELETE">
+              </form>
+              <button class="button-link button-secondary" form="<%= deleteFormId %>" type="submit" onclick="return confirm('Xóa khách hàng này?');">Xóa</button>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.getElementById('toggleAddModalBtn');
+    const cancelBtn = document.getElementById('cancelAddModalBtn');
+    const modal = document.getElementById('addModal');
+
+    const hasError = "<%= !!error %>" === "true";
+    if (hasError && modal) {
+      modal.showModal();
+    }
+
+    if (toggleBtn && modal) {
+      toggleBtn.addEventListener('click', () => {
+        modal.showModal();
+      });
+    }
+
+    if (cancelBtn && modal) {
+      cancelBtn.addEventListener('click', () => {
+        modal.close();
+      });
+    }
+  });
+</script>
+<%- include('../layouts/footer') %>

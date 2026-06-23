@@ -1,0 +1,70 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="page-heading">
+  <p class="eyebrow">Khách hàng</p>
+  <h1>Yêu cầu hủy/hoàn</h1>
+  <p>Gửi yêu cầu hủy vé hoặc hoàn tiền cho các đơn đã thanh toán.</p>
+</section>
+
+<% if (error) { %>
+  <div class="alert alert-error"><%= error %></div>
+<% } %>
+
+<% if (success) { %>
+  <div class="alert alert-success"><%= success %></div>
+<% } %>
+
+<section class="request-layout">
+  <form class="summary-card request-form" action="/khach-hang/yeu-cau-huy-hoan" method="POST">
+    <h2>Gửi yêu cầu</h2>
+
+    <div class="form-group">
+      <label for="donDatVe">Đơn đã thanh toán</label>
+      <select id="donDatVe" name="donDatVe" required>
+        <option value="">Chọn đơn đặt vé</option>
+        <% paidOrders.forEach((order) => { %>
+          <option value="<%= order._id %>" <%= values.donDatVe === order._id.toString() ? 'selected' : '' %>>
+            <%= order.label %>
+          </option>
+        <% }) %>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="loaiYeuCau">Loại yêu cầu</label>
+      <select id="loaiYeuCau" name="loaiYeuCau" required>
+        <option value="hoan_tien" <%= values.loaiYeuCau === 'hoan_tien' ? 'selected' : '' %>>Hoàn tiền</option>
+        <option value="huy_ve" <%= values.loaiYeuCau === 'huy_ve' ? 'selected' : '' %>>Hủy vé</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="lyDo">Lý do</label>
+      <textarea id="lyDo" name="lyDo" rows="5" required><%= values.lyDo || '' %></textarea>
+    </div>
+
+    <button class="button-link" type="submit">Gửi yêu cầu</button>
+  </form>
+
+  <section class="summary-card">
+    <h2>Yêu cầu đã gửi</h2>
+    <% if (requests.length) { %>
+      <div class="request-list">
+        <% requests.forEach((request) => { %>
+          <article class="request-item">
+            <div>
+              <strong><%= request.maYeuCau %></strong>
+              <p>Đơn <%= request.donDatVe ? request.donDatVe.maDatVe : '' %></p>
+              <p><%= request.lyDo %></p>
+            </div>
+            <span class="status-pill"><%= request.trangThaiLabel %></span>
+          </article>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <p>Bạn chưa gửi yêu cầu hủy hoàn nào.</p>
+    <% } %>
+  </section>
+</section>
+
+<%- include('../layouts/footer') %>

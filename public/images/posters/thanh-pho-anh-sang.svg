@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="720" viewBox="0 0 480 720" role="img" aria-label="Poster Thanh Pho Anh Sang">
+  <rect width="480" height="720" fill="#14213d"/>
+  <rect x="0" y="430" width="480" height="290" fill="#fca311"/>
+  <circle cx="350" cy="150" r="92" fill="#fca311"/>
+  <rect x="52" y="250" width="70" height="250" fill="#253858"/>
+  <rect x="145" y="190" width="86" height="310" fill="#1d2433"/>
+  <rect x="260" y="280" width="64" height="220" fill="#253858"/>
+  <rect x="348" y="230" width="78" height="270" fill="#1d2433"/>
+  <text x="240" y="610" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="700" fill="#ffffff">THANH PHO</text>
+  <text x="240" y="654" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="700" fill="#ffffff">ANH SANG</text>
+</svg>

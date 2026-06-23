@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" role="img" aria-label="Combo bắp nước">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#151823"/>
+      <stop offset="1" stop-color="#380b16"/>
+    </linearGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ff4568"/>
+      <stop offset="1" stop-color="#b80f32"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="640" fill="url(#bg)"/>
+  <circle cx="790" cy="86" r="150" fill="#f59e0b" opacity=".18"/>
+  <circle cx="190" cy="580" r="230" fill="#14b8a6" opacity=".1"/>
+  <g transform="translate(138 112)">
+    <path d="M95 170h260l-34 318H129L95 170Z" fill="#f8fafc"/>
+    <path d="M129 170h60l-18 318h-42L95 170h34Zm100 0h66l-18 318h-66l18-318Z" fill="#e11d48"/>
+    <path d="M126 112c0-45 58-66 88-33 30-54 110-41 126 20 48-3 78 59 41 96H88c-42-34-12-93 38-83Z" fill="#fee8a3"/>
+    <circle cx="158" cy="130" r="30" fill="#facc15"/>
+    <circle cx="228" cy="92" r="34" fill="#fbbf24"/>
+    <circle cx="306" cy="126" r="36" fill="#fde68a"/>
+    <path d="M422 184h166l-32 304H454l-32-304Z" fill="url(#cup)"/>
+    <path d="M406 140h200v52H406z" fill="#f8fafc"/>
+    <path d="M530 140 584 46" stroke="#f8fafc" stroke-width="18" stroke-linecap="round"/>
+    <path d="M471 221h66v198h-66z" fill="#f8fafc" opacity=".9"/>
+  </g>
+  <text x="80" y="580" fill="#f8fafc" font-family="Arial, sans-serif" font-size="44" font-weight="800">COMBO BẮP NƯỚC</text>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="720" viewBox="0 0 480 720" role="img" aria-label="Poster phim">
+  <rect width="480" height="720" fill="#1d2433"/>
+  <rect x="36" y="36" width="408" height="648" rx="18" fill="#b3261e"/>
+  <circle cx="240" cy="250" r="92" fill="#f6f7fb" opacity="0.9"/>
+  <rect x="120" y="410" width="240" height="26" rx="13" fill="#f6f7fb" opacity="0.9"/>
+  <rect x="156" y="456" width="168" height="20" rx="10" fill="#f6f7fb" opacity="0.65"/>
+</svg>

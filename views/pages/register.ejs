@@ -1,0 +1,122 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="auth-page auth-page-centered">
+  <div class="auth-page-form">
+    <div class="auth-form-container auth-card">
+      <div class="auth-form-header">
+        <div class="auth-heading">
+          <h1>Đăng ký</h1>
+        </div>
+      </div>
+
+      <% if (error) { %>
+        <div class="alert alert-error auth-alert">
+          <%= error %>
+        </div>
+      <% } %>
+
+      <form class="auth-form" action="/register" method="POST">
+        <div class="form-group auth-field">
+          <label for="hoTen">Họ tên</label>
+          <input id="hoTen" name="hoTen" type="text" value="<%= values.hoTen || '' %>" autocomplete="name" placeholder="Nhập họ và tên..." required>
+        </div>
+
+        <div class="form-grid auth-grid">
+          <div class="form-group auth-field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" value="<%= values.email || '' %>" autocomplete="email" placeholder="email@example.com" required>
+          </div>
+
+          <div class="form-group auth-field">
+            <label for="soDienThoai">Số điện thoại</label>
+            <input
+              id="soDienThoai"
+              name="soDienThoai"
+              type="tel"
+              value="<%= values.soDienThoai || '' %>"
+              autocomplete="tel"
+              placeholder="0901234567"
+              required
+            >
+          </div>
+        </div>
+
+        <div class="form-group auth-field">
+          <label for="tenDangNhap">Tên đăng nhập</label>
+          <input
+            id="tenDangNhap"
+            name="tenDangNhap"
+            type="text"
+            value="<%= values.tenDangNhap || '' %>"
+            autocomplete="username"
+            minlength="3"
+            placeholder="Ít nhất 3 ký tự..."
+            required
+          >
+        </div>
+
+        <div class="form-grid auth-grid">
+          <div class="form-group auth-field">
+            <label for="matKhau">Mật khẩu</label>
+            <div class="auth-password-wrap">
+              <input id="matKhau" name="matKhau" type="password" autocomplete="new-password" minlength="6" placeholder="Ít nhất 6 ký tự..." required>
+              <button type="button" class="auth-toggle-pw" onclick="togglePassword('matKhau', this)" aria-label="Hiện mật khẩu">
+                <svg class="eye-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="eye-closed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group auth-field">
+            <label for="xacNhanMatKhau">Xác nhận mật khẩu</label>
+            <div class="auth-password-wrap">
+              <input
+                id="xacNhanMatKhau"
+                name="xacNhanMatKhau"
+                type="password"
+                autocomplete="new-password"
+                minlength="6"
+                placeholder="Nhập lại mật khẩu..."
+                required
+              >
+              <button type="button" class="auth-toggle-pw" onclick="togglePassword('xacNhanMatKhau', this)" aria-label="Hiện mật khẩu">
+                <svg class="eye-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="eye-closed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="auth-form-footer">
+          <button class="button-link auth-submit" type="submit">
+            Đăng ký tài khoản
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+          <p class="auth-switch">
+            Đã có tài khoản?
+            <a href="/login" class="text-link">Đăng nhập ngay</a>
+          </p>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<script>
+function togglePassword(inputId, btn) {
+  var input = document.getElementById(inputId);
+  var openIcon = btn.querySelector('.eye-open');
+  var closedIcon = btn.querySelector('.eye-closed');
+  if (input.type === 'password') {
+    input.type = 'text';
+    openIcon.style.display = 'none';
+    closedIcon.style.display = 'block';
+  } else {
+    input.type = 'password';
+    openIcon.style.display = 'block';
+    closedIcon.style.display = 'none';
+  }
+}
+</script>
+
+<%- include('../layouts/footer') %>

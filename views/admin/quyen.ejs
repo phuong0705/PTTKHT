@@ -1,0 +1,105 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="admin-page">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Quản trị</p>
+      <h1>Quản lý quyền</h1>
+    </div>
+    <button class="button-link" id="toggleAddModalBtn">Thêm quyền</button>
+  </div>
+
+  <%- include('_nav') %>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <dialog id="addModal" class="modal-dialog">
+    <form class="admin-form" action="/admin/quyen" method="POST">
+    <h2>Thêm quyền mới</h2>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label for="tenQuyen">Tên quyền</label>
+        <input id="tenQuyen" name="tenQuyen" value="<%= values.tenQuyen || '' %>" required>
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="moTa">Mô tả chi tiết</label>
+      <input id="moTa" name="moTa" value="<%= values.moTa || '' %>">
+    </div>
+    <div class="form-actions">
+      <button class="button-link" type="submit">Lưu quyền</button>
+        <button class="button-link button-secondary" type="button" id="cancelAddModalBtn">Hủy</button>
+    </div>
+  </form>
+  </dialog>
+
+  <div class="admin-table-wrapper">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Mã quyền</th>
+          <th>Tên quyền</th>
+          <th>Mô tả chi tiết</th>
+          <th style="width: 150px;">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.items.forEach((item) => { %>
+          <% const editFormId = `edit-perm-${item._id}`; %>
+          <% const deleteFormId = `delete-perm-${item._id}`; %>
+          <tr>
+            <td>
+              <form id="<%= editFormId %>" action="/admin/quyen/<%= item._id %>" method="POST">
+                <input type="hidden" name="_method" value="PUT">
+              </form>
+              <input type="hidden" form="<%= editFormId %>" name="maQuyen" value="<%= item.maQuyen %>">
+              <span class="admin-readonly-code"><%= item.maQuyen %></span>
+            </td>
+            <td><input form="<%= editFormId %>" name="tenQuyen" value="<%= item.tenQuyen %>" required></td>
+            <td><input form="<%= editFormId %>" name="moTa" value="<%= item.moTa || '' %>"></td>
+            <td class="admin-actions">
+              <button class="button-link" form="<%= editFormId %>" type="submit">Lưu</button>
+              <form id="<%= deleteFormId %>" action="/admin/quyen/<%= item._id %>" method="POST" style="display:inline;">
+                <input type="hidden" name="_method" value="DELETE">
+              </form>
+              <button class="button-link button-secondary" form="<%= deleteFormId %>" type="submit" onclick="return confirm('Xóa quyền này?');">Xóa</button>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.getElementById('toggleAddModalBtn');
+    const cancelBtn = document.getElementById('cancelAddModalBtn');
+    const modal = document.getElementById('addModal');
+
+    const hasError = "<%= !!error %>" === "true";
+    if (hasError && modal) {
+      modal.showModal();
+    }
+
+    if (toggleBtn && modal) {
+      toggleBtn.addEventListener('click', () => {
+        modal.showModal();
+      });
+    }
+
+    if (cancelBtn && modal) {
+      cancelBtn.addEventListener('click', () => {
+        modal.close();
+      });
+    }
+  });
+</script>
+<%- include('../layouts/footer') %>

@@ -1,0 +1,61 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="result-panel <%= status === 'success' ? 'result-success' : 'result-failed' %>" style="max-width: 600px; margin: 0 auto;">
+  <div style="text-align: center; margin-bottom: 24px;">
+    <h1 style="margin-bottom: 8px;"><%= title %></h1>
+    <p><%= message %></p>
+  </div>
+
+  <dl class="summary-list">
+    <div>
+      <dt>Mã đơn</dt>
+      <dd><%= summary.order.maDatVe %></dd>
+    </div>
+    <div>
+      <dt>Giao dịch</dt>
+      <dd><%= payment ? payment.maGiaoDich : 'Đã thanh toán' %></dd>
+    </div>
+    <div>
+      <dt>Phương thức</dt>
+      <dd><%= paymentMethodLabel %></dd>
+    </div>
+    <div>
+      <dt>Số tiền</dt>
+      <dd><%= summary.payableTotal.toLocaleString('vi-VN') %> VND</dd>
+    </div>
+  </dl>
+
+  <% if (status === 'success') { %>
+    <section class="summary-card ticket-result-list">
+      <h2>Vé đã tạo</h2>
+      <% if (summary.tickets.length) { %>
+        <div class="ticket-grid" style="grid-template-columns: 1fr;">
+          <% summary.tickets.forEach((ticket) => { %>
+            <article class="ticket-card" style="background: var(--bg);">
+              <img src="<%= ticket.maQR %>" alt="QR <%= ticket.maVe %>">
+              <div>
+                <h3><%= ticket.maVe %></h3>
+                <p>
+                  Ghế
+                  <%= ticket.datGhe && ticket.datGhe.ghe ? `${ticket.datGhe.ghe.hangGhe}${ticket.datGhe.ghe.soGhe}` : '' %>
+                </p>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <p>Vé đã được tạo trước đó.</p>
+      <% } %>
+    </section>
+  <% } %>
+
+  <div class="form-actions" style="justify-content: center; margin-top: 32px;">
+    <% if (status === 'failed') { %>
+      <a class="button-link" href="/dat-ve/<%= summary.order._id %>/xac-nhan">Quay lại thanh toán</a>
+    <% } %>
+    <a class="button-link" href="/ve">Vé của tôi</a>
+    <a class="button-link button-secondary" href="/phim">Tiếp tục xem phim</a>
+  </div>
+</section>
+
+<%- include('../layouts/footer') %>

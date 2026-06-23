@@ -1,0 +1,14 @@
+  </main>
+
+  <% if (!(currentPath && currentPath.startsWith('/admin'))) { %>
+    <footer class="site-footer">
+      <div class="container">
+        <p>&copy; <%= new Date().getFullYear() %> Rạp Chiếu Phim MVC</p>
+      </div>
+    </footer>
+  <% } %>
+
+  <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+  <script src="/js/main.js?v=hero-swiper-1"></script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="staff-page">
+  <div class="section-heading">
+    <p class="eyebrow">Nhân viên</p>
+    <h1>Soát vé</h1>
+    <p>Nhap ma ve hoac noi dung QR de kiem tra va cap nhat trang thai su dung.</p>
+  </div>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <div style="display: flex; flex-direction: column; align-items: center; margin-bottom: 24px;">
+    <div id="reader" style="width: 100%; max-width: 400px; background: var(--card-bg); border-radius: 8px; overflow: hidden; border: 1px solid var(--border);"></div>
+  </div>
+
+  <form id="scanForm" class="auth-panel staff-search-form" action="/nhan-vien/soat-ve" method="POST">
+    <div class="form-group">
+      <label for="maVeHoacQR">Mã vé hoac ma QR</label>
+      <input id="maVeHoacQR" name="maVeHoacQR" type="text" required placeholder="Sử dụng camera hoặc nhập tay mã vé...">
+    </div>
+    <div class="form-actions">
+      <button class="button-link" type="submit">Kiem tra ve</button>
+    </div>
+  </form>
+
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      function onScanSuccess(decodedText, decodedResult) {
+        document.getElementById('maVeHoacQR').value = decodedText;
+        document.getElementById('scanForm').submit();
+      }
+
+      function onScanFailure(error) {
+        // Có thể lờ đi các lỗi không đọc được mã
+      }
+
+      let html5QrcodeScanner = new Html5QrcodeScanner(
+        "reader",
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        false
+      );
+      html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+    });
+  </script>
+
+  <% if (ticket) { %>
+    <section class="summary-card staff-result-card">
+      <h2>Thông tin vé</h2>
+      <dl class="summary-list">
+        <div>
+          <dt>Mã vé</dt>
+          <dd><%= ticket.maVe %></dd>
+        </div>
+        <div>
+          <dt>Phim</dt>
+          <dd><%= ticket.datGhe?.suatChieu?.phim?.tenPhim || '' %></dd>
+        </div>
+        <div>
+          <dt>Suất chiếu</dt>
+          <dd>
+            <% if (ticket.datGhe?.suatChieu) { %>
+              <%= new Date(ticket.datGhe.suatChieu.ngayChieu).toLocaleDateString('vi-VN') %>
+              <%= ticket.datGhe.suatChieu.gioBatDau %> - <%= ticket.datGhe.suatChieu.gioKetThuc %>
+            <% } %>
+          </dd>
+        </div>
+        <div>
+          <dt>Phòng</dt>
+          <dd><%= ticket.datGhe?.suatChieu?.phongChieu?.tenPhong || '' %></dd>
+        </div>
+        <div>
+          <dt>Ghế</dt>
+          <dd>
+            <% if (ticket.datGhe?.ghe) { %>
+              <%= ticket.datGhe.ghe.hangGhe %><%= ticket.datGhe.ghe.soGhe %>
+            <% } %>
+          </dd>
+        </div>
+        <div>
+          <dt>Thanh toán</dt>
+          <dd><%= ticketPaymentLabels[ticket.trangThaiThanhToan] || ticket.trangThaiThanhToan %></dd>
+        </div>
+        <div>
+          <dt>Sử dụng</dt>
+          <dd><%= ticketUsageLabels[ticket.trangThaiSuDung] || ticket.trangThaiSuDung %></dd>
+        </div>
+      </dl>
+    </section>
+  <% } %>
+</section>
+
+<%- include('../layouts/footer') %>

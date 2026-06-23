@@ -1,0 +1,264 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="admin-page">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Quản trị</p>
+      <h1>Quản lý phim</h1>
+    </div>
+    <button class="button-link" id="toggleAddMovieBtn">Thêm phim</button>
+  </div>
+
+  <%- include('_nav') %>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <dialog id="addMovieModal" class="modal-dialog">
+    <form class="admin-form" action="/admin/phim" method="POST" enctype="multipart/form-data">
+      <h2>Thêm phim</h2>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label for="tenPhim">Tên phim</label>
+        <input id="tenPhim" name="tenPhim" value="<%= values.tenPhim || '' %>" required>
+      </div>
+      <div class="form-group">
+        <label for="theLoai">Thể loại</label>
+        <input id="theLoai" name="theLoai" value="<%= values.theLoai || '' %>" required>
+      </div>
+      <div class="form-group">
+        <label for="thoiLuong">Thời lượng</label>
+        <input id="thoiLuong" name="thoiLuong" type="number" min="1" value="<%= values.thoiLuong || '' %>" required>
+      </div>
+      <div class="form-group">
+        <label for="gioiHanDoTuoi">Giới hạn độ tuổi</label>
+        <input id="gioiHanDoTuoi" name="gioiHanDoTuoi" type="number" min="0" value="<%= values.gioiHanDoTuoi || 0 %>" required>
+      </div>
+      <div class="form-group">
+        <label for="trangThaiCongChieu">Trạng thái</label>
+        <select id="trangThaiCongChieu" name="trangThaiCongChieu">
+          <% Object.entries(movieStatusLabels).forEach(([value, label]) => { %>
+            <option value="<%= value %>" <%= (values.trangThaiCongChieu || 'sap_chieu') === value ? 'selected' : '' %>><%= label %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="bannerFile">Tải banner ngang</label>
+        <input class="image-file-input" type="file" id="bannerFile" name="bannerFile" accept="image/*">
+        <small class="field-hint">Dùng cho banner trang chủ, nên chọn ảnh ngang.</small>
+      </div>
+      <div class="form-group">
+        <label for="posterFile">Tải poster dọc</label>
+        <input class="image-file-input" type="file" id="posterFile" name="posterFile" accept="image/*">
+        <small class="field-hint">Dùng cho card phim, nên chọn ảnh hình chữ nhật dọc.</small>
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="moTa">Mô tả</label>
+      <textarea id="moTa" name="moTa" rows="3"><%= values.moTa || '' %></textarea>
+    </div>
+      <div class="form-actions">
+        <button class="button-link" type="submit">Lưu phim</button>
+        <button class="button-link button-secondary" type="button" id="cancelAddMovieBtn">Hủy</button>
+      </div>
+    </form>
+  </dialog>
+
+  <% if (!items.length) { %>
+    <div class="empty-state">
+      <h2>Chưa có phim</h2>
+      <p>Thêm phim đầu tiên để bắt đầu quản lý lịch chiếu và đặt vé.</p>
+    </div>
+  <% } else { %>
+    <div class="admin-movie-list">
+      <% items.forEach((item) => { %>
+        <% const editFormId = `edit-phim-${item._id}`; %>
+        <% const deleteFormId = `delete-phim-${item._id}`; %>
+        <article class="admin-movie-card admin-movie-compact-card">
+          <div class="admin-movie-summary-row">
+            <div class="admin-movie-summary-media">
+              <% if (item.banner) { %>
+                <img src="<%= item.banner %>" alt="Banner <%= item.tenPhim %>">
+              <% } else if (item.poster) { %>
+                <img src="<%= item.poster %>" alt="Poster <%= item.tenPhim %>">
+              <% } else { %>
+                <div class="admin-movie-summary-placeholder">Chưa có ảnh</div>
+              <% } %>
+            </div>
+
+            <div class="admin-movie-summary-content">
+              <div class="admin-movie-summary-title">
+                <div>
+                  <span class="admin-movie-code"><%= item.maPhim %></span>
+                  <h2><%= item.tenPhim %></h2>
+                </div>
+                <span class="admin-movie-status admin-status-<%= item.trangThaiCongChieu %>">
+                  <%= movieStatusLabels[item.trangThaiCongChieu] || item.trangThaiCongChieu %>
+                </span>
+              </div>
+              <div class="admin-movie-summary-meta">
+                <span><%= item.theLoai %></span>
+                <span><%= item.thoiLuong %> phút</span>
+                <span>T<%= item.gioiHanDoTuoi %></span>
+              </div>
+              <% if (item.moTa) { %>
+                <p><%= item.moTa %></p>
+              <% } %>
+            </div>
+
+            <div class="admin-movie-summary-actions">
+              <button class="button-link button-secondary admin-edit-toggle" type="button" data-target="movie-edit-panel-<%= item._id %>">Chỉnh sửa</button>
+            </div>
+          </div>
+
+          <dialog class="modal-dialog admin-movie-edit-dialog" id="movie-edit-panel-<%= item._id %>">
+            <form id="<%= editFormId %>" class="admin-movie-edit-form" action="/admin/phim/<%= item._id %>" method="POST" enctype="multipart/form-data">
+              <input type="hidden" name="_method" value="PUT">
+              <input type="hidden" name="maPhim" value="<%= item.maPhim %>">
+
+              <div class="admin-movie-media">
+                <div class="admin-movie-media-panel banner-panel">
+                  <div class="admin-movie-media-label">
+                    <span>Banner ngang</span>
+                    <small>Trang chủ</small>
+                  </div>
+                  <% if (item.banner) { %>
+                    <img class="admin-movie-banner-preview" src="<%= item.banner %>" alt="Banner <%= item.tenPhim %>">
+                  <% } else { %>
+                    <div class="admin-movie-empty-preview">Chưa có banner</div>
+                  <% } %>
+                  <div class="admin-media-controls">
+                    <input type="hidden" name="banner" value="<%= item.banner || '' %>">
+                    <input class="image-file-input compact" type="file" name="bannerFile" accept="image/*">
+                  </div>
+                </div>
+
+                <div class="admin-movie-media-panel poster-panel">
+                  <div class="admin-movie-media-label">
+                    <span>Poster dọc</span>
+                    <small>Card phim</small>
+                  </div>
+                  <% if (item.poster) { %>
+                    <img class="admin-movie-poster-preview" src="<%= item.poster %>" alt="Poster <%= item.tenPhim %>">
+                  <% } else { %>
+                    <div class="admin-movie-empty-preview poster-empty">Chưa có poster</div>
+                  <% } %>
+                  <div class="admin-media-controls">
+                    <input type="hidden" name="poster" value="<%= item.poster || '' %>">
+                    <input class="image-file-input compact" type="file" name="posterFile" accept="image/*">
+                  </div>
+                </div>
+              </div>
+
+              <div class="admin-movie-content">
+                <div class="admin-movie-card-head">
+                  <div>
+                    <span class="admin-movie-code"><%= item.maPhim %></span>
+                    <h2><%= item.tenPhim %></h2>
+                  </div>
+                </div>
+
+                <div class="admin-movie-field-grid">
+                  <div class="form-group wide-field">
+                    <label for="tenPhim-<%= item._id %>">Tên phim</label>
+                    <input id="tenPhim-<%= item._id %>" name="tenPhim" value="<%= item.tenPhim %>" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="theLoai-<%= item._id %>">Thể loại</label>
+                    <input id="theLoai-<%= item._id %>" name="theLoai" value="<%= item.theLoai %>" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="thoiLuong-<%= item._id %>">Thời lượng</label>
+                    <input id="thoiLuong-<%= item._id %>" name="thoiLuong" type="number" min="1" value="<%= item.thoiLuong %>" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="gioiHanDoTuoi-<%= item._id %>">Giới hạn tuổi</label>
+                    <input id="gioiHanDoTuoi-<%= item._id %>" name="gioiHanDoTuoi" type="number" min="0" value="<%= item.gioiHanDoTuoi %>" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="trangThaiCongChieu-<%= item._id %>">Trạng thái</label>
+                    <select id="trangThaiCongChieu-<%= item._id %>" name="trangThaiCongChieu">
+                      <% Object.entries(movieStatusLabels).forEach(([value, label]) => { %>
+                        <option value="<%= value %>" <%= item.trangThaiCongChieu === value ? 'selected' : '' %>><%= label %></option>
+                      <% }) %>
+                    </select>
+                  </div>
+                  <div class="form-group full-field admin-movie-description">
+                    <label for="moTa-<%= item._id %>">Mô tả</label>
+                    <textarea id="moTa-<%= item._id %>" name="moTa" rows="4"><%= item.moTa || '' %></textarea>
+                  </div>
+                </div>
+              </div>
+            </form>
+
+            <form id="<%= deleteFormId %>" class="admin-movie-delete-form" action="/admin/phim/<%= item._id %>" method="POST">
+              <input type="hidden" name="_method" value="DELETE">
+            </form>
+            <div class="admin-movie-card-footer">
+              <p>Cập nhật thông tin, banner và poster cho phim này.</p>
+              <div class="admin-movie-card-actions">
+                <button class="button-link button-secondary admin-edit-close" type="button" data-target="movie-edit-panel-<%= item._id %>">Đóng</button>
+                <button class="button-link" form="<%= editFormId %>" type="submit">Lưu thay đổi</button>
+                <button class="button-link button-secondary" form="<%= deleteFormId %>" type="submit" onclick="return confirm('Bạn có chắc chắn muốn xóa phim này?');">Xóa phim</button>
+              </div>
+            </div>
+          </dialog>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.getElementById('toggleAddMovieBtn');
+    const cancelBtn = document.getElementById('cancelAddMovieBtn');
+    const modal = document.getElementById('addMovieModal');
+
+    const hasError = "<%= !!error %>" === "true";
+    if (hasError) {
+      modal.showModal();
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      modal.showModal();
+    });
+
+    cancelBtn.addEventListener('click', () => {
+      modal.close();
+    });
+
+    document.querySelectorAll('.admin-edit-toggle').forEach((button) => {
+      button.addEventListener('click', () => {
+        const dialog = document.getElementById(button.dataset.target);
+
+        if (!dialog) {
+          return;
+        }
+
+        dialog.showModal();
+      });
+    });
+
+    document.querySelectorAll('.admin-edit-close').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.getElementById(button.dataset.target)?.close();
+      });
+    });
+
+    document.querySelectorAll('.admin-movie-edit-dialog').forEach((dialog) => {
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+          dialog.close();
+        }
+      });
+    });
+  });
+</script>
+<%- include('../layouts/footer') %>

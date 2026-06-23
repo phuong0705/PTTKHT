@@ -1,0 +1,130 @@
+<%- include('../layouts/header', { title }) %>
+
+<% if (nowShowing && nowShowing.length) { %>
+  <div class="swiper home-hero-swiper">
+    <div class="swiper-wrapper">
+      <% nowShowing.forEach((movie) => { %>
+        <div class="swiper-slide swiper-slide-hero-bg" style="background-image: linear-gradient(135deg, rgba(10, 15, 30, 0.94) 0%, rgba(10, 15, 30, 0.76) 46%, rgba(10, 15, 30, 0.28) 100%), url('<%= movie.bannerUrl %>');">
+          <div class="home-hero-slide-content">
+            <div class="home-hero-copy">
+              <p class="eyebrow">Đang chiếu tại rạp</p>
+              <h1><%= movie.tenPhim %></h1>
+              <p class="movie-description"><%= movie.moTa ? (movie.moTa.length > 150 ? movie.moTa.substring(0, 150) + '...' : movie.moTa) : 'Theo dõi siêu phẩm điện ảnh ngay tại rạp.' %></p>
+              <div class="movie-meta-tags">
+                <span class="meta-tag"><%= movie.theLoai %></span>
+                <span class="meta-tag"><%= movie.thoiLuong %> phút</span>
+                <span class="meta-tag age-limit">T<%= movie.gioiHanDoTuoi %></span>
+              </div>
+              <div class="home-hero-actions">
+                <a class="button-link" href="/dat-ve/phim/<%= movie._id %>">Đặt vé ngay</a>
+                <a class="button-link button-secondary" href="/phim/<%= movie._id %>">Tìm hiểu thêm</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+    <% if (nowShowing.length > 1) { %>
+      <div class="swiper-pagination"></div>
+    <% } %>
+  </div>
+<% } else { %>
+  <section class="home-hero">
+    <div class="home-hero-copy">
+      <h1>Chọn phim và suất chiếu tại rạp</h1>
+      <p>Xem phim đang chiếu, phim sắp chiếu và đặt vé bằng luồng form đơn giản, rõ ràng.</p>
+      <div class="home-hero-actions">
+        <a class="button-link" href="/phim">Xem tất cả phim</a>
+        <% if (!currentAccount) { %>
+          <a class="button-link button-secondary" href="/login">Đăng nhập</a>
+        <% } %>
+      </div>
+      <div class="home-hero-stats" aria-label="Tổng quan phim">
+        <span><strong><%= nowShowing.length %></strong> đang chiếu</span>
+        <span><strong><%= comingSoon.length %></strong> sắp chiếu</span>
+      </div>
+    </div>
+
+    <% const heroMovies = [...nowShowing, ...comingSoon].slice(0, 3); %>
+    <% if (heroMovies.length) { %>
+      <div class="home-hero-posters" aria-label="Poster phim nổi bật">
+        <% heroMovies.forEach((movie) => { %>
+          <a href="/phim/<%= movie._id %>">
+            <img src="<%= movie.posterUrl %>" alt="Poster <%= movie.tenPhim %>">
+          </a>
+        <% }) %>
+      </div>
+    <% } %>
+  </section>
+<% } %>
+
+<section class="movie-section">
+  <div class="section-title-row">
+    <div>
+      <h2>Phim đang chiếu</h2>
+    </div>
+    <a class="text-link" href="/phim?trangThaiCongChieu=dang_chieu">Xem thêm</a>
+  </div>
+
+  <% if (nowShowing.length) { %>
+    <div class="movie-grid">
+      <% nowShowing.forEach((movie) => { %>
+        <article class="movie-card">
+          <a class="poster-frame" href="/phim/<%= movie._id %>">
+            <img src="<%= movie.posterUrl %>" alt="Poster <%= movie.tenPhim %>">
+          </a>
+          <div class="movie-card-body">
+            <span class="status-pill"><%= movie.trangThaiLabel %></span>
+            <h3><a href="/phim/<%= movie._id %>"><%= movie.tenPhim %></a></h3>
+            <p><%= movie.theLoai %></p>
+            <p><%= movie.thoiLuong %> phút</p>
+            <div class="card-actions">
+              <a class="button-link" href="/phim/<%= movie._id %>">Xem chi tiết</a>
+              <a class="button-link button-secondary" href="/dat-ve/phim/<%= movie._id %>">Đặt vé</a>
+            </div>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  <% } else { %>
+    <section class="empty-state">
+      <p>Chưa có phim đang chiếu.</p>
+    </section>
+  <% } %>
+</section>
+
+<section class="movie-section">
+  <div class="section-title-row">
+    <div>
+      <h2>Phim sắp chiếu</h2>
+    </div>
+    <a class="text-link" href="/phim?trangThaiCongChieu=sap_chieu">Xem thêm</a>
+  </div>
+
+  <% if (comingSoon.length) { %>
+    <div class="movie-horizontal-list" style="display: flex; gap: 20px; overflow-x: auto; padding-bottom: 16px; scroll-snap-type: x mandatory;">
+      <% comingSoon.forEach((movie) => { %>
+        <article class="movie-card" style="flex: 0 0 280px; scroll-snap-align: start;">
+          <a class="poster-frame" href="/phim/<%= movie._id %>">
+            <img src="<%= movie.posterUrl %>" alt="Poster <%= movie.tenPhim %>">
+          </a>
+          <div class="movie-card-body">
+            <span class="status-pill"><%= movie.trangThaiLabel %></span>
+            <h3><a href="/phim/<%= movie._id %>"><%= movie.tenPhim %></a></h3>
+            <p><%= movie.theLoai %></p>
+            <p><%= movie.thoiLuong %> phút</p>
+            <div class="card-actions">
+              <a class="button-link button-secondary" href="/phim/<%= movie._id %>">Chi tiết</a>
+            </div>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  <% } else { %>
+    <section class="empty-state">
+      <p>Chưa có phim sắp chiếu.</p>
+    </section>
+  <% } %>
+</section>
+
+<%- include('../layouts/footer') %>

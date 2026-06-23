@@ -1,0 +1,222 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="staff-page">
+  <div class="section-heading">
+    <p class="eyebrow">Nhân viên</p>
+    <h1>Bán vé tai quay</h1>
+    <p>Chọn phim, suất chiếu, ghế và combo, sau đó ghi nhận thanh toán giả lập tại quầy.</p>
+  </div>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <% if (order && payment) { %>
+    <section class="summary-card staff-result-card">
+      <h2>Kết quả bán vé</h2>
+      <dl class="summary-list">
+        <div>
+          <dt>Mã đơn</dt>
+          <dd><%= order.maDatVe %></dd>
+        </div>
+        <div>
+          <dt>Giao dịch</dt>
+          <dd><%= payment.maGiaoDich %></dd>
+        </div>
+        <div>
+          <dt>Trạng thái</dt>
+          <dd><%= payment.trangThai === 'thanh_cong' ? 'Thành công' : 'Thất bại' %></dd>
+        </div>
+        <div>
+          <dt>Số tiền</dt>
+          <dd><%= payment.soTien.toLocaleString('vi-VN') %> VND</dd>
+        </div>
+      </dl>
+
+      <% if (tickets.length) { %>
+        <div class="ticket-grid">
+          <% tickets.forEach((ticket) => { %>
+            <article class="ticket-card">
+              <img src="<%= ticket.maQR %>" alt="QR <%= ticket.maVe %>">
+              <div>
+                <h3><%= ticket.maVe %></h3>
+                <p>
+                  Ghế
+                  <%= ticket.datGhe && ticket.datGhe.ghe ? `${ticket.datGhe.ghe.hangGhe}${ticket.datGhe.ghe.soGhe}` : '' %>
+                </p>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+      <% } %>
+    </section>
+  <% } %>
+
+  <form class="filter-bar staff-filter" action="/nhan-vien/ban-ve" method="GET">
+    <div class="form-group">
+      <label for="phimId">Phim</label>
+      <select id="phimId" name="phimId">
+        <option value="">Chọn phim</option>
+        <% movies.forEach((movie) => { %>
+          <option value="<%= movie._id %>" <%= selectedPhimId === movie._id.toString() ? 'selected' : '' %>>
+            <%= movie.tenPhim %>
+          </option>
+        <% }) %>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="suatChieuId">Suất chiếu</label>
+      <select id="suatChieuId" name="suatChieuId">
+        <option value="">Chọn suất chiếu</option>
+        <% showtimes.forEach((item) => { %>
+          <option value="<%= item._id %>" <%= selectedSuatChieuId === item._id.toString() ? 'selected' : '' %>>
+            <%= new Date(item.ngayChieu).toLocaleDateString('vi-VN') %>
+            <%= item.gioBatDau %> - <%= item.gioKetThuc %>
+            (<%= item.phongChieu.tenPhong %>)
+          </option>
+        <% }) %>
+      </select>
+    </div>
+
+    <div class="filter-actions">
+      <button class="button-link" type="submit">Hien thi</button>
+    </div>
+  </form>
+
+  <% if (showtime) { %>
+    <form class="staff-sale-form" action="/nhan-vien/ban-ve" method="POST">
+      <input type="hidden" name="phimId" value="<%= selectedPhimId %>">
+      <input type="hidden" name="suatChieuId" value="<%= showtime._id %>">
+
+      <section class="summary-card">
+        <h2>Thông tin suất</h2>
+        <dl class="summary-list">
+          <div>
+            <dt>Phim</dt>
+            <dd><%= showtime.phim.tenPhim %></dd>
+          </div>
+          <div>
+            <dt>Phòng</dt>
+            <dd><%= showtime.phongChieu.tenPhong %></dd>
+          </div>
+          <div>
+            <dt>Thoi gian</dt>
+            <dd>
+              <%= new Date(showtime.ngayChieu).toLocaleDateString('vi-VN') %>
+              <%= showtime.gioBatDau %> - <%= showtime.gioKetThuc %>
+            </dd>
+          </div>
+          <div>
+            <dt>Giá vé</dt>
+            <dd><%= showtime.giaVe.toLocaleString('vi-VN') %> VND/ghế</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="staff-section">
+        <h2>Chọn ghế</h2>
+        <div class="screen-indicator">Màn hình</div>
+        <div class="seat-map">
+          <% seatRows.forEach((row) => { %>
+            <div class="seat-row">
+              <div class="seat-row-label"><%= row.rowName %></div>
+              <div class="seat-row-grid">
+                <% row.seats.forEach((seat) => { %>
+                  <% if (seat.isAvailable) { %>
+                    <label class="seat-choice">
+                      <input
+                        type="checkbox"
+                        name="gheIds"
+                        value="<%= seat._id %>"
+                        <%= seat.isSelected ? 'checked' : '' %>
+                      >
+                      <span class="seat-box seat-available"><%= seat.hangGhe %><%= seat.soGhe %></span>
+                    </label>
+                  <% } else { %>
+                    <span class="seat-choice">
+                      <span
+                        class="seat-box <%= seat.status === 'dang_giu' ? 'seat-held' : 'seat-booked' %>"
+                        aria-label="<%= seat.statusLabel %>"
+                      ><%= seat.hangGhe %><%= seat.soGhe %></span>
+                    </span>
+                  <% } %>
+                <% }) %>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+        <div class="seat-legend" aria-label="Chú thích trạng thái ghế">
+          <span><i class="legend-box seat-available"></i> Trống</span>
+          <span><i class="legend-box seat-held"></i> Đang giữ</span>
+          <span><i class="legend-box seat-booked"></i> Đã đặt</span>
+          <span><i class="legend-box seat-selected"></i> Đang chọn</span>
+        </div>
+      </section>
+
+      <section class="staff-section">
+        <h2>Combo</h2>
+        <% if (combos.length) { %>
+          <div class="combo-grid">
+            <% combos.forEach((combo) => { %>
+              <article class="combo-card">
+                <div>
+                  <h2><%= combo.tenCombo %></h2>
+                  <p><%= combo.moTa || 'Combo tại rạp.' %></p>
+                  <p><strong><%= combo.giaBan.toLocaleString('vi-VN') %> VND</strong></p>
+                  <p>Còn lại: <%= combo.soLuongConLai %></p>
+                </div>
+                <div class="form-group">
+                  <label for="combo-<%= combo._id %>">Số lượng</label>
+                  <input
+                    id="combo-<%= combo._id %>"
+                    name="soLuong[<%= combo._id %>]"
+                    type="number"
+                    min="0"
+                    max="<%= combo.soLuongConLai %>"
+                    value="0"
+                  >
+                </div>
+              </article>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <section class="empty-state">
+            <h2>Chưa có combo</h2>
+            <p>Hiện không có combo còn hàng.</p>
+          </section>
+        <% } %>
+      </section>
+
+      <section class="summary-card">
+        <h2>Thanh toán giả lập</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="phuongThuc">Phương thức</label>
+            <select id="phuongThuc" name="phuongThuc" required>
+              <% Object.entries(paymentMethodLabels).forEach(([value, label]) => { %>
+                <option value="<%= value %>"><%= label %></option>
+              <% }) %>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="button-link" type="submit" name="ketQua" value="thanh_cong">Thanh toán thành công</button>
+          <button class="button-link button-secondary" type="submit" name="ketQua" value="that_bai">Thanh toán thất bại</button>
+        </div>
+      </section>
+    </form>
+  <% } else { %>
+    <section class="empty-state">
+      <h2>Chọn suất chiếu</h2>
+      <p>Hãy chọn phim và suất chiếu để hiển thị ghế tại quầy.</p>
+    </section>
+  <% } %>
+</section>
+
+<%- include('../layouts/footer') %>

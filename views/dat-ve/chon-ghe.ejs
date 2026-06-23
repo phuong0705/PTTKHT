@@ -1,0 +1,73 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="booking-main full-width">
+  <div class="section-heading">
+    <p class="eyebrow">Bước 2</p>
+    <h1>Chọn ghế</h1>
+    <p>
+      <strong><%= showtime.phim.tenPhim %></strong> ·
+      <%= new Date(showtime.ngayChieu).toLocaleDateString('vi-VN') %> ·
+      <%= showtime.gioBatDau %> - <%= showtime.gioKetThuc %> ·
+      <%= showtime.phongChieu.tenPhong %>
+    </p>
+  </div>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <div class="screen-indicator">Màn hình</div>
+
+  <form class="seat-form" action="/dat-ve/chon-ghe" method="POST">
+    <input type="hidden" name="suatChieuId" value="<%= showtime._id %>">
+
+    <div class="seat-map">
+      <% seatRows.forEach((row) => { %>
+        <div class="seat-row">
+          <div class="seat-row-label"><%= row.rowName %></div>
+          <div class="seat-row-grid">
+            <% row.seats.forEach((seat) => { %>
+              <% if (seat.isAvailable) { %>
+                <label class="seat-choice">
+                  <input
+                    type="checkbox"
+                    name="gheIds"
+                    value="<%= seat._id %>"
+                    <%= seat.isSelected ? 'checked' : '' %>
+                  >
+                  <span class="seat-box seat-available" aria-label="<%= seat.hangGhe %><%= seat.soGhe %> - <%= showtime.giaVe.toLocaleString('vi-VN') %> VND"><%= seat.hangGhe %><%= seat.soGhe %></span>
+                </label>
+              <% } else { %>
+                <span class="seat-choice">
+                  <span
+                    class="seat-box <%= seat.status === 'dang_giu' ? 'seat-held' : 'seat-booked' %>"
+                    aria-label="<%= seat.hangGhe %><%= seat.soGhe %> - <%= seat.statusLabel %>"
+                  ><%= seat.hangGhe %><%= seat.soGhe %></span>
+                </span>
+              <% } %>
+            <% }) %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+
+    <div class="seat-legend" aria-label="Chú thích trạng thái ghế">
+      <span><i class="legend-box seat-available"></i> Trống</span>
+      <span><i class="legend-box seat-held"></i> Đang giữ</span>
+      <span><i class="legend-box seat-booked"></i> Đã đặt</span>
+      <span><i class="legend-box seat-selected"></i> Đang chọn</span>
+    </div>
+
+    <div class="booking-summary-line">
+      <p>Giá vé: <strong><%= showtime.giaVe.toLocaleString('vi-VN') %> VND/ghế</strong></p>
+      <p>Ghế sẽ được giữ trong 10 phút sau khi xác nhận.</p>
+    </div>
+
+    <div class="form-actions" style="justify-content: center; margin-top: 32px;">
+      <button class="button-link" type="submit">Tiếp tục chọn combo</button>
+      <a class="text-link" href="/dat-ve/phim/<%= showtime.phim._id %>">Đổi suất chiếu</a>
+    </div>
+  </form>
+</section>
+
+<%- include('../layouts/footer') %>

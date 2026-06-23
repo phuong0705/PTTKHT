@@ -1,0 +1,311 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="admin-page">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Quản trị</p>
+      <h1>Quản lý suất chiếu</h1>
+    </div>
+    <button class="button-link" id="toggleAddModalBtn">Thêm suất</button>
+  </div>
+
+  <%- include('_nav') %>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <dialog id="addModal" class="modal-dialog">
+    <form class="admin-form" action="/admin/suat-chieu" method="POST">
+    <h2>Thêm suất chiếu</h2>
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label for="phim">Phim</label>
+        <select id="phim" name="phim" required>
+          <% movies.forEach((movie) => { %>
+            <option value="<%= movie._id %>" <%= values.phim === movie._id.toString() ? 'selected' : '' %>><%= movie.tenPhim %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="phongChieu">Phòng</label>
+        <select id="phongChieu" name="phongChieu" required>
+          <% rooms.forEach((room) => { %>
+            <option value="<%= room._id %>" <%= values.phongChieu === room._id.toString() ? 'selected' : '' %>><%= room.tenPhong %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="ngayChieu">Ngày chiếu</label>
+        <input id="ngayChieu" name="ngayChieu" type="date" value="<%= values.ngayChieu ? formatDateInput(values.ngayChieu) : '' %>" required>
+      </div>
+      <div class="form-group">
+        <label for="gioBatDau">Giờ bắt đầu</label>
+        <input id="gioBatDau" name="gioBatDau" type="time" value="<%= values.gioBatDau || '' %>" required>
+      </div>
+      <div class="form-group">
+        <label for="gioKetThuc">Giờ kết thúc</label>
+        <input id="gioKetThuc" name="gioKetThuc" type="time" value="<%= values.gioKetThuc || '' %>" required>
+      </div>
+      <div class="form-group">
+        <label for="giaVe">Giá vé</label>
+        <input id="giaVe" name="giaVe" type="number" min="0" value="<%= values.giaVe || '' %>" required>
+      </div>
+      <div class="form-group">
+        <label for="trangThai">Trạng thái</label>
+        <select id="trangThai" name="trangThai">
+          <% Object.entries(showtimeStatusLabels).forEach(([value, label]) => { %>
+            <option value="<%= value %>" <%= (values.trangThai || 'sap_chieu') === value ? 'selected' : '' %>><%= label %></option>
+          <% }) %>
+        </select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="button-link" type="submit">Lưu suất</button>
+        <button class="button-link button-secondary" type="button" id="cancelAddModalBtn">Hủy</button>
+    </div>
+  </form>
+  </dialog>
+
+  <% const showtimesByMovie = new Map(); %>
+  <% items.forEach((item) => { %>
+    <% const movieId = item.phim && item.phim._id ? item.phim._id.toString() : ''; %>
+    <% if (movieId) { %>
+      <% if (!showtimesByMovie.has(movieId)) { showtimesByMovie.set(movieId, []); } %>
+      <% showtimesByMovie.get(movieId).push(item); %>
+    <% } %>
+  <% }) %>
+
+  <div class="admin-showtime-board">
+    <% movies.forEach((movie) => { %>
+      <% const movieShowtimes = showtimesByMovie.get(movie._id.toString()) || []; %>
+      <% const sortedMovieShowtimes = [...movieShowtimes].sort((a, b) => {
+        const dateCompare = new Date(a.ngayChieu) - new Date(b.ngayChieu);
+        return dateCompare || String(a.gioBatDau).localeCompare(String(b.gioBatDau));
+      }); %>
+      <% const showtimesByDate = new Map(); %>
+      <% sortedMovieShowtimes.forEach((showtime) => { %>
+        <% const dateKey = formatDateInput(showtime.ngayChieu); %>
+        <% if (!showtimesByDate.has(dateKey)) { showtimesByDate.set(dateKey, []); } %>
+        <% showtimesByDate.get(dateKey).push(showtime); %>
+      <% }) %>
+      <% const showtimeDateKeys = Array.from(showtimesByDate.keys()); %>
+      <% const weekdayLabels = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']; %>
+      <article class="admin-showtime-movie-card">
+        <div class="admin-showtime-movie-row">
+          <div class="admin-showtime-movie-poster">
+            <% if (movie.poster) { %>
+              <img src="<%= movie.poster %>" alt="Poster <%= movie.tenPhim %>">
+            <% } else if (movie.banner) { %>
+              <img src="<%= movie.banner %>" alt="Banner <%= movie.tenPhim %>">
+            <% } else { %>
+              <span>Chưa có ảnh</span>
+            <% } %>
+          </div>
+
+          <div class="admin-showtime-movie-info">
+            <h2><%= movie.tenPhim %></h2>
+            <div class="admin-showtime-movie-meta">
+              <span><%= movie.theLoai %></span>
+              <span><%= movie.thoiLuong %> phút</span>
+              <span>T<%= movie.gioiHanDoTuoi %></span>
+              <span><%= movieStatusLabels[movie.trangThaiCongChieu] || movie.trangThaiCongChieu %></span>
+            </div>
+          </div>
+
+          <button
+            class="admin-add-showtime-button"
+            type="button"
+            title="Thêm suất chiếu"
+            aria-label="Thêm suất chiếu cho <%= movie.tenPhim %>"
+            data-movie-id="<%= movie._id %>">
+            +
+          </button>
+        </div>
+
+        <% if (!showtimeDateKeys.length) { %>
+          <div class="admin-showtime-empty">Chưa có suất chiếu</div>
+        <% } else { %>
+          <div class="admin-showtime-date-tabs" aria-label="Chọn ngày chiếu">
+            <% showtimeDateKeys.forEach((dateKey, index) => { %>
+              <% const [year, month, day] = dateKey.split('-').map(Number); %>
+              <% const dateValue = new Date(year, month - 1, day); %>
+              <button
+                class="admin-showtime-date-tab <%= index === 0 ? 'active' : '' %>"
+                type="button"
+                data-date="<%= dateKey %>">
+                <span><%= String(month).padStart(2, '0') %></span>
+                <strong><%= String(day).padStart(2, '0') %></strong>
+                <em><%= weekdayLabels[dateValue.getDay()] %></em>
+              </button>
+            <% }) %>
+          </div>
+
+          <div class="admin-showtime-date-panels">
+            <% showtimeDateKeys.forEach((dateKey, index) => { %>
+              <div class="admin-showtime-date-panel <%= index === 0 ? 'active' : '' %>" data-date="<%= dateKey %>" <%= index === 0 ? '' : 'hidden' %>>
+                <div class="admin-showtime-slots">
+                  <% showtimesByDate.get(dateKey).forEach((item) => { %>
+                    <% const editFormId = `edit-showtime-${item._id}`; %>
+                    <% const deleteFormId = `delete-showtime-${item._id}`; %>
+                    <div class="admin-showtime-slot">
+                      <strong><%= item.gioBatDau %> - <%= item.gioKetThuc %></strong>
+                      <span><%= item.phongChieu ? item.phongChieu.tenPhong : 'Chưa có phòng' %></span>
+                      <span><%= Number(item.giaVe || 0).toLocaleString('vi-VN') %>đ</span>
+                      <span class="admin-showtime-status admin-showtime-status-<%= item.trangThai %>">
+                        <%= showtimeStatusLabels[item.trangThai] || item.trangThai %>
+                      </span>
+                      <div class="admin-showtime-actions">
+                        <button class="button-link button-secondary admin-showtime-edit-toggle" type="button" data-target="edit-showtime-dialog-<%= item._id %>">Sửa</button>
+                        <form id="<%= deleteFormId %>" action="/admin/suat-chieu/<%= item._id %>" method="POST">
+                          <input type="hidden" name="_method" value="DELETE">
+                        </form>
+                        <button class="button-link button-secondary" form="<%= deleteFormId %>" type="submit" onclick="return confirm('Bạn có chắc chắn muốn xóa suất chiếu này?');">Xóa</button>
+                      </div>
+                    </div>
+
+                    <dialog class="modal-dialog admin-showtime-edit-dialog" id="edit-showtime-dialog-<%= item._id %>">
+                      <form id="<%= editFormId %>" class="admin-form" action="/admin/suat-chieu/<%= item._id %>" method="POST">
+                        <input type="hidden" name="_method" value="PUT">
+                        <input type="hidden" name="maSuatChieu" value="<%= item.maSuatChieu %>">
+                        <input type="hidden" name="phim" value="<%= movie._id %>">
+                        <h2>Sửa suất chiếu</h2>
+                        <div class="form-grid">
+                          <div class="form-group">
+                            <label>Phim</label>
+                            <span class="admin-readonly-code"><%= movie.tenPhim %></span>
+                          </div>
+                          <div class="form-group">
+                            <label for="phongChieu-<%= item._id %>">Phòng</label>
+                            <select id="phongChieu-<%= item._id %>" name="phongChieu" required>
+                              <% rooms.forEach((room) => { %>
+                                <option value="<%= room._id %>" <%= item.phongChieu && item.phongChieu._id.toString() === room._id.toString() ? 'selected' : '' %>><%= room.tenPhong %></option>
+                              <% }) %>
+                            </select>
+                          </div>
+                          <div class="form-group">
+                            <label for="ngayChieu-<%= item._id %>">Ngày chiếu</label>
+                            <input id="ngayChieu-<%= item._id %>" name="ngayChieu" type="date" value="<%= formatDateInput(item.ngayChieu) %>" required>
+                          </div>
+                          <div class="form-group">
+                            <label for="gioBatDau-<%= item._id %>">Giờ bắt đầu</label>
+                            <input id="gioBatDau-<%= item._id %>" name="gioBatDau" type="time" value="<%= item.gioBatDau %>" required>
+                          </div>
+                          <div class="form-group">
+                            <label for="gioKetThuc-<%= item._id %>">Giờ kết thúc</label>
+                            <input id="gioKetThuc-<%= item._id %>" name="gioKetThuc" type="time" value="<%= item.gioKetThuc %>" required>
+                          </div>
+                          <div class="form-group">
+                            <label for="giaVe-<%= item._id %>">Giá vé</label>
+                            <input id="giaVe-<%= item._id %>" name="giaVe" type="number" min="0" value="<%= item.giaVe %>" required>
+                          </div>
+                          <div class="form-group">
+                            <label for="trangThai-<%= item._id %>">Trạng thái</label>
+                            <select id="trangThai-<%= item._id %>" name="trangThai">
+                              <% Object.entries(showtimeStatusLabels).forEach(([value, label]) => { %>
+                                <option value="<%= value %>" <%= item.trangThai === value ? 'selected' : '' %>><%= label %></option>
+                              <% }) %>
+                            </select>
+                          </div>
+                        </div>
+                        <div class="form-actions">
+                          <button class="button-link" type="submit">Lưu thay đổi</button>
+                          <button class="button-link button-secondary admin-showtime-dialog-close" type="button" data-target="edit-showtime-dialog-<%= item._id %>">Đóng</button>
+                        </div>
+                      </form>
+                    </dialog>
+                  <% }) %>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </article>
+    <% }) %>
+  </div>
+</section>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.getElementById('toggleAddModalBtn');
+    const cancelBtn = document.getElementById('cancelAddModalBtn');
+    const modal = document.getElementById('addModal');
+
+    const hasError = "<%= !!error %>" === "true";
+    if (hasError && modal) {
+      modal.showModal();
+    }
+
+    if (toggleBtn && modal) {
+      toggleBtn.addEventListener('click', () => {
+        modal.showModal();
+      });
+    }
+
+    if (cancelBtn && modal) {
+      cancelBtn.addEventListener('click', () => {
+        modal.close();
+      });
+    }
+
+    document.querySelectorAll('.admin-add-showtime-button').forEach((button) => {
+      button.addEventListener('click', () => {
+        const movieSelect = document.getElementById('phim');
+
+        if (movieSelect) {
+          movieSelect.value = button.dataset.movieId;
+        }
+
+        if (modal) {
+          modal.showModal();
+        }
+      });
+    });
+
+    document.querySelectorAll('.admin-showtime-date-tab').forEach((button) => {
+      button.addEventListener('click', () => {
+        const card = button.closest('.admin-showtime-movie-card');
+
+        if (!card) {
+          return;
+        }
+
+        card.querySelectorAll('.admin-showtime-date-tab').forEach((tab) => {
+          tab.classList.toggle('active', tab === button);
+        });
+
+        card.querySelectorAll('.admin-showtime-date-panel').forEach((panel) => {
+          const isActive = panel.dataset.date === button.dataset.date;
+          panel.classList.toggle('active', isActive);
+          panel.toggleAttribute('hidden', !isActive);
+        });
+      });
+    });
+
+    document.querySelectorAll('.admin-showtime-edit-toggle').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.getElementById(button.dataset.target)?.showModal();
+      });
+    });
+
+    document.querySelectorAll('.admin-showtime-dialog-close').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.getElementById(button.dataset.target)?.close();
+      });
+    });
+
+    document.querySelectorAll('.admin-showtime-edit-dialog').forEach((dialog) => {
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+          dialog.close();
+        }
+      });
+    });
+  });
+</script>
+<%- include('../layouts/footer') %>

@@ -1,0 +1,120 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="movie-detail">
+  <div class="poster-frame detail-poster">
+    <img src="<%= movie.posterUrl %>" alt="Poster <%= movie.tenPhim %>">
+  </div>
+
+  <div class="movie-detail-content">
+    <p class="eyebrow"><%= movie.theLoai %></p>
+    <h1><%= movie.tenPhim %></h1>
+    <div class="movie-meta">
+      <span><%= movie.thoiLuong %> phút</span>
+      <span><%= movie.gioiHanDoTuoi %>+</span>
+      <span><%= movie.trangThaiLabel %></span>
+    </div>
+    <p><%= movie.moTa || 'Chưa có mô tả cho phim này.' %></p>
+    <div class="card-actions">
+      <a class="button-link" href="/dat-ve/phim/<%= movie._id %>">Đặt vé</a>
+      <a class="button-link button-secondary" href="/phim">Danh sách phim</a>
+    </div>
+  </div>
+</section>
+
+<section id="suat-chieu" class="showtime-section">
+  <div class="section-title-row">
+    <div>
+      <h2>Suất chiếu của phim</h2>
+    </div>
+  </div>
+
+  <% if (showtimes.length) { %>
+    <div class="showtime-list">
+      <% showtimes.forEach((showtime) => { %>
+        <article class="showtime-row">
+          <div>
+            <h3><%= new Date(showtime.ngayChieu).toLocaleDateString('vi-VN') %></h3>
+            <p><%= showtime.gioBatDau %> - <%= showtime.gioKetThuc %></p>
+          </div>
+          <div>
+            <h3><%= showtime.phongChieu ? showtime.phongChieu.tenPhong : 'Chưa có phòng' %></h3>
+            <p><%= showtime.phongChieu ? showtime.phongChieu.loaiPhong : '' %></p>
+          </div>
+          <div>
+            <h3><%= showtime.giaVe.toLocaleString('vi-VN') %> VND</h3>
+            <p><%= showtime.trangThaiLabel %></p>
+          </div>
+          <a class="button-link" href="<%= currentAccount ? `/dat-ve/suat/${showtime._id}/ghe` : '/login' %>">Đặt vé</a>
+        </article>
+      <% }) %>
+    </div>
+  <% } else { %>
+    <section class="empty-state">
+      <p>Phim này hiện chưa có suất chiếu.</p>
+    </section>
+  <% } %>
+</section>
+
+<section class="reviews-section" style="margin-top: 60px; max-width: 800px;">
+  <div class="section-title-row" style="margin-bottom: 24px;">
+    <div>
+      <h2>Bình luận từ khán giả</h2>
+    </div>
+    <div style="font-size: 1.5rem; font-weight: bold; color: #f59e0b;">
+      <%= movie.diemDanhGia ? movie.diemDanhGia.toFixed(1) : 0 %> ⭐ (<%= movie.soLuotDanhGia || 0 %> đánh giá)
+    </div>
+  </div>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+  <% if (typeof success !== 'undefined' && success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <% if (isCustomerRole) { %>
+    <form class="auth-panel" action="/phim/<%= movie._id %>/binh-luan" method="POST" style="margin-bottom: 30px;">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="soSao">Đánh giá sao</label>
+          <select id="soSao" name="soSao" required>
+            <option value="5">5 - Tuyệt vời</option>
+            <option value="4">4 - Rất tốt</option>
+            <option value="3">3 - Bình thường</option>
+            <option value="2">2 - Tạm được</option>
+            <option value="1">1 - Tệ</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top: 15px;">
+        <label for="noiDung">Bình luận của bạn</label>
+        <textarea id="noiDung" name="noiDung" rows="3" required placeholder="Chia sẻ cảm nhận của bạn về bộ phim này..."></textarea>
+      </div>
+      <div class="form-actions" style="margin-top: 15px;">
+        <button class="button-link" type="submit">Gửi bình luận</button>
+      </div>
+    </form>
+  <% } else if (!currentAccount) { %>
+    <div class="alert alert-info">Vui lòng <a href="/login" class="text-link">đăng nhập</a> để gửi đánh giá.</div>
+  <% } else { %>
+    <div class="alert alert-info">Bạn cần là khách hàng để gửi đánh giá.</div>
+  <% } %>
+
+  <div class="reviews-list" style="display: flex; flex-direction: column; gap: 16px;">
+    <% if (typeof reviews !== 'undefined' && reviews.length > 0) { %>
+      <% reviews.forEach(review => { %>
+        <div class="summary-card" style="padding: 16px;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+            <strong><%= review.khachHang ? review.khachHang.hoTen : 'Khách hàng' %></strong>
+            <span style="color: #f59e0b;"><%= '⭐'.repeat(review.soSao) %></span>
+          </div>
+          <p style="margin: 0; color: var(--muted);"><%= review.noiDung %></p>
+          <small style="color: #aaa; display: block; margin-top: 8px;"><%= new Date(review.createdAt).toLocaleString('vi-VN') %></small>
+        </div>
+      <% }) %>
+    <% } else { %>
+      <p style="color: var(--muted);">Chưa có đánh giá nào cho phim này. Hãy là người đầu tiên!</p>
+    <% } %>
+  </div>
+</section>
+<%- include('../layouts/footer') %>

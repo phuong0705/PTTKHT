@@ -1,0 +1,142 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="staff-page">
+  <div class="section-heading">
+    <p class="eyebrow">Nhân viên</p>
+    <h1>Duyệt đổi vé</h1>
+    <p>Kiểm tra yêu cầu đổi vé của khách hàng, duyệt nếu vé cũ và ghế mới còn đủ điều kiện.</p>
+  </div>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <form class="filter-bar exchange-filter" method="GET" action="/nhan-vien/doi-ve">
+    <div class="form-group">
+      <label for="trangThai">Trạng thái</label>
+      <select id="trangThai" name="trangThai">
+        <option value="" <%= !filterStatus ? 'selected' : '' %>>Tất cả</option>
+        <% Object.entries(requestStatusLabels).forEach(([value, label]) => { %>
+          <option value="<%= value %>" <%= filterStatus === value ? 'selected' : '' %>><%= label %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="button-link" type="submit">Lọc</button>
+      <% if (filterStatus) { %>
+        <a class="button-link button-secondary" href="/nhan-vien/doi-ve">Xóa lọc</a>
+      <% } %>
+    </div>
+  </form>
+
+  <div class="admin-table-wrapper exchange-table-wrapper">
+    <table class="admin-table exchange-table">
+      <thead>
+        <tr>
+          <th>Mã yêu cầu</th>
+          <th>Khách hàng</th>
+          <th>Vé cũ</th>
+          <th>Vé mới mong muốn</th>
+          <th>Chênh lệch</th>
+          <th>Lý do</th>
+          <th>Trạng thái</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (!items.length) { %>
+          <tr>
+            <td colspan="8" class="table-empty-cell">Chưa có yêu cầu đổi vé nào<%= filterStatus ? ' với trạng thái này' : '' %>.</td>
+          </tr>
+        <% } %>
+
+        <% items.forEach((item) => { %>
+          <tr>
+            <td>
+              <strong><%= item.maYeuCau %></strong>
+              <div class="cell-muted"><%= new Date(item.thoiGianYeuCau).toLocaleString('vi-VN') %></div>
+            </td>
+            <td>
+              <% if (item.khachHang) { %>
+                <strong><%= item.khachHang.hoTen %></strong>
+                <div class="cell-muted"><%= item.khachHang.email %></div>
+              <% } else { %>
+                <span class="cell-muted">Không có thông tin</span>
+              <% } %>
+            </td>
+            <td>
+              <% if (item.oldTicket) { %>
+                <strong><%= item.oldTicket.maVe %></strong>
+                <div class="cell-muted"><%= item.oldInfo %></div>
+              <% } else { %>
+                <span class="cell-muted">Vé cũ không còn tồn tại</span>
+              <% } %>
+            </td>
+            <td>
+              <strong><%= item.newShowtime?.phim?.tenPhim || '' %></strong>
+              <div class="cell-muted"><%= item.newInfo %></div>
+            </td>
+            <td>
+              <strong><%= Number(item.phiChenhLech || item.suggestedDiff || 0).toLocaleString('vi-VN') %> VND</strong>
+            </td>
+            <td class="exchange-reason-cell"><%= item.lyDo %></td>
+            <td>
+              <span class="badge badge-<%= item.trangThai === 'cho_duyet' ? 'warning' : item.trangThai === 'da_duyet' ? 'success' : 'error' %>">
+                <%= item.trangThaiLabel %>
+              </span>
+              <% if (item.nhanVienXuLy) { %>
+                <div class="cell-muted">NV: <%= item.nhanVienXuLy.hoTen %></div>
+              <% } %>
+              <% if (item.ghiChuXuLy) { %>
+                <div class="cell-muted"><%= item.ghiChuXuLy %></div>
+              <% } %>
+            </td>
+            <td class="exchange-action-cell">
+              <% if (item.trangThai === 'cho_duyet') { %>
+                <details class="exchange-action-details">
+                  <summary class="button-link">Xử lý</summary>
+                  <div class="exchange-action-panel">
+                    <form action="/nhan-vien/doi-ve/<%= item._id %>/duyet" method="POST">
+                      <div class="form-group">
+                        <label for="phuongThuc-<%= item._id %>">Thu chênh lệch bằng</label>
+                        <select id="phuongThuc-<%= item._id %>" name="phuongThucChenhLech">
+                          <% Object.entries(paymentMethodLabels).forEach(([value, label]) => { %>
+                            <option value="<%= value %>"><%= label %></option>
+                          <% }) %>
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label for="duyetGhiChu-<%= item._id %>">Ghi chú duyệt</label>
+                        <textarea id="duyetGhiChu-<%= item._id %>" name="ghiChuXuLy" rows="2"></textarea>
+                      </div>
+                      <button class="button-link" type="submit">Duyệt đổi vé</button>
+                    </form>
+
+                    <form action="/nhan-vien/doi-ve/<%= item._id %>/tu-choi" method="POST">
+                      <div class="form-group">
+                        <label for="tuChoiGhiChu-<%= item._id %>">Lý do từ chối</label>
+                        <textarea id="tuChoiGhiChu-<%= item._id %>" name="ghiChuXuLy" rows="2" required></textarea>
+                      </div>
+                      <button class="button-link button-secondary" type="submit">Từ chối</button>
+                    </form>
+                  </div>
+                </details>
+              <% } else if (item.veMoi) { %>
+                <strong>Vé mới</strong>
+                <div class="cell-muted"><%= item.veMoi.maVe %></div>
+              <% } else { %>
+                <span class="cell-muted">Đã xử lý</span>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<%- include('../layouts/footer') %>

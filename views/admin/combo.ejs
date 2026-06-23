@@ -1,0 +1,245 @@
+<%- include('../layouts/header', { title }) %>
+
+<%
+  const comboImageFallback = (item, index = 0) => {
+    if (item.hinhAnh) {
+      return item.hinhAnh;
+    }
+
+    const fallbackImages = [
+      '/images/combos/combo-popcorn.svg',
+      '/images/combos/combo-duo.svg',
+      '/images/combos/combo-family.svg'
+    ];
+
+    if (item.maCombo === 'CB001') return fallbackImages[0];
+    if (item.maCombo === 'CB002') return fallbackImages[1];
+    if (item.maCombo === 'CB003') return fallbackImages[2];
+
+    return fallbackImages[index % fallbackImages.length];
+  };
+%>
+
+<section class="admin-page">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Quản trị</p>
+      <h1>Quản lý combo</h1>
+    </div>
+    <button class="button-link" id="toggleAddModalBtn">Thêm combo</button>
+  </div>
+
+  <%- include('_nav') %>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <dialog id="addModal" class="modal-dialog admin-combo-dialog">
+    <form class="admin-form" action="/admin/combo" method="POST" enctype="multipart/form-data">
+      <h2>Thêm combo</h2>
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label for="tenCombo">Tên combo</label>
+          <input id="tenCombo" name="tenCombo" value="<%= values.tenCombo || '' %>" required>
+        </div>
+        <div class="form-group">
+          <label for="giaBan">Giá bán</label>
+          <input id="giaBan" name="giaBan" type="number" min="0" value="<%= values.giaBan || '' %>" required>
+        </div>
+        <div class="form-group">
+          <label for="soLuongConLai">Số lượng còn lại</label>
+          <input id="soLuongConLai" name="soLuongConLai" type="number" min="0" value="<%= values.soLuongConLai || 0 %>" required>
+        </div>
+        <input type="hidden" name="hinhAnh" value="<%= values.hinhAnh || '' %>">
+        <div class="form-group">
+          <label for="hinhAnhFile">Tải ảnh combo</label>
+          <input class="image-file-input" type="file" id="hinhAnhFile" name="hinhAnhFile" accept="image/*">
+        </div>
+        <div class="form-group">
+          <label for="trangThai">Trạng thái</label>
+          <select id="trangThai" name="trangThai">
+            <% Object.entries(comboStatusLabels).forEach(([value, label]) => { %>
+              <option value="<%= value %>" <%= (values.trangThai || 'dang_ban') === value ? 'selected' : '' %>><%= label %></option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="moTa">Mô tả</label>
+        <textarea id="moTa" name="moTa" rows="3"><%= values.moTa || '' %></textarea>
+      </div>
+      <div class="form-actions">
+        <button class="button-link" type="submit">Lưu combo</button>
+        <button class="button-link button-secondary" type="button" id="cancelAddModalBtn">Hủy</button>
+      </div>
+    </form>
+  </dialog>
+
+  <% if (!items.length) { %>
+    <section class="empty-state">
+      <h2>Chưa có combo</h2>
+      <p>Thêm combo bắp nước, combo đôi hoặc combo gia đình để bán kèm vé.</p>
+    </section>
+  <% } else { %>
+    <div class="admin-combo-list">
+      <% items.forEach((item, index) => { %>
+        <% const editFormId = `edit-combo-${item._id}`; %>
+        <% const deleteFormId = `delete-combo-${item._id}`; %>
+        <% const dialogId = `edit-combo-dialog-${item._id}`; %>
+        <% const statusClass = `admin-combo-status-${item.trangThai}`; %>
+        <% const imageSrc = comboImageFallback(item, index); %>
+
+        <article class="admin-combo-card">
+          <div class="admin-combo-media">
+            <img src="<%= imageSrc %>" alt="Ảnh <%= item.tenCombo %>">
+          </div>
+
+          <div class="admin-combo-content">
+            <div class="admin-combo-heading">
+              <div>
+                <span class="admin-combo-code"><%= item.maCombo %></span>
+                <h2><%= item.tenCombo %></h2>
+              </div>
+              <span class="admin-combo-status <%= statusClass %>">
+                <%= comboStatusLabels[item.trangThai] || item.trangThai %>
+              </span>
+            </div>
+
+            <p><%= item.moTa || 'Combo dịch vụ tại rạp.' %></p>
+
+            <div class="admin-combo-metrics">
+              <span>
+                <small>Giá bán</small>
+                <strong><%= Number(item.giaBan || 0).toLocaleString('vi-VN') %> VND</strong>
+              </span>
+              <span>
+                <small>Còn lại</small>
+                <strong><%= Number(item.soLuongConLai || 0).toLocaleString('vi-VN') %></strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="admin-combo-actions">
+            <button class="button-link admin-combo-edit-toggle" type="button" data-target="<%= dialogId %>">Chỉnh sửa</button>
+            <form id="<%= deleteFormId %>" action="/admin/combo/<%= item._id %>" method="POST">
+              <input type="hidden" name="_method" value="DELETE">
+            </form>
+            <button class="button-link button-secondary" form="<%= deleteFormId %>" type="submit" onclick="return confirm('Xóa combo này?');">Xóa</button>
+          </div>
+
+          <dialog class="modal-dialog admin-combo-dialog" id="<%= dialogId %>">
+            <form id="<%= editFormId %>" class="admin-form" action="/admin/combo/<%= item._id %>?_method=PUT" method="POST" enctype="multipart/form-data">
+              <input type="hidden" name="maCombo" value="<%= item.maCombo %>">
+
+              <div class="admin-combo-dialog-head">
+                <div>
+                  <span class="admin-combo-code"><%= item.maCombo %></span>
+                  <h2>Chỉnh sửa combo</h2>
+                </div>
+                <button class="button-link button-secondary admin-combo-dialog-close" type="button" data-target="<%= dialogId %>">Đóng</button>
+              </div>
+
+              <div class="admin-combo-edit-layout">
+                <div class="admin-combo-edit-preview">
+                  <img src="<%= imageSrc %>" alt="Ảnh <%= item.tenCombo %>">
+                </div>
+
+                <div class="admin-combo-edit-fields">
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label for="tenCombo-<%= item._id %>">Tên combo</label>
+                      <input id="tenCombo-<%= item._id %>" name="tenCombo" value="<%= item.tenCombo %>" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="giaBan-<%= item._id %>">Giá bán</label>
+                      <input id="giaBan-<%= item._id %>" name="giaBan" type="number" min="0" value="<%= item.giaBan %>" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="soLuongConLai-<%= item._id %>">Số lượng còn lại</label>
+                      <input id="soLuongConLai-<%= item._id %>" name="soLuongConLai" type="number" min="0" value="<%= item.soLuongConLai %>" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="trangThai-<%= item._id %>">Trạng thái</label>
+                      <select id="trangThai-<%= item._id %>" name="trangThai">
+                        <% Object.entries(comboStatusLabels).forEach(([value, label]) => { %>
+                          <option value="<%= value %>" <%= item.trangThai === value ? 'selected' : '' %>><%= label %></option>
+                        <% }) %>
+                      </select>
+                    </div>
+                    <input type="hidden" name="hinhAnh" value="<%= item.hinhAnh || '' %>">
+                    <div class="form-group full-field">
+                      <label for="hinhAnhFile-<%= item._id %>">Tải ảnh mới</label>
+                      <input class="image-file-input" type="file" id="hinhAnhFile-<%= item._id %>" name="hinhAnhFile" accept="image/*">
+                    </div>
+                    <div class="form-group full-field">
+                      <label for="moTa-<%= item._id %>">Mô tả</label>
+                      <textarea id="moTa-<%= item._id %>" name="moTa" rows="4"><%= item.moTa || '' %></textarea>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-actions admin-combo-dialog-actions">
+                <button class="button-link" type="submit">Lưu thay đổi</button>
+                <button class="button-link button-secondary" form="<%= deleteFormId %>" type="submit" onclick="return confirm('Xóa combo này?');">Xóa combo</button>
+              </div>
+            </form>
+          </dialog>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.getElementById('toggleAddModalBtn');
+    const cancelBtn = document.getElementById('cancelAddModalBtn');
+    const modal = document.getElementById('addModal');
+
+    const hasError = "<%= !!error %>" === "true";
+    if (hasError && modal) {
+      modal.showModal();
+    }
+
+    if (toggleBtn && modal) {
+      toggleBtn.addEventListener('click', () => {
+        modal.showModal();
+      });
+    }
+
+    if (cancelBtn && modal) {
+      cancelBtn.addEventListener('click', () => {
+        modal.close();
+      });
+    }
+
+    document.querySelectorAll('.admin-combo-edit-toggle').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.getElementById(button.dataset.target)?.showModal();
+      });
+    });
+
+    document.querySelectorAll('.admin-combo-dialog-close').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.getElementById(button.dataset.target)?.close();
+      });
+    });
+
+    document.querySelectorAll('.admin-combo-dialog').forEach((dialog) => {
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+          dialog.close();
+        }
+      });
+    });
+  });
+</script>
+
+<%- include('../layouts/footer') %>

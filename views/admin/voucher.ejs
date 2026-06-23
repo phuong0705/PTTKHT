@@ -1,0 +1,260 @@
+<%- include('../layouts/header', { title }) %>
+
+<%
+  const formatMoney = (value) => `${Number(value || 0).toLocaleString('vi-VN')} VND`;
+  const formatDateDisplay = (value) => {
+    if (!value) return 'Chưa có hạn';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Chưa có hạn';
+    return date.toLocaleDateString('vi-VN');
+  };
+  const getUsagePercent = (item) => {
+    const limit = Number(item.soLuotSuDung || 0);
+    const used = Number(item.soLuotDaDung || 0);
+    if (!limit) return 0;
+    return Math.min(Math.round((used / limit) * 100), 100);
+  };
+  const getVoucherStatusClass = (item) => `admin-voucher-status-${item.trangThai || 'hoat_dong'}`;
+%>
+
+<section class="admin-page">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Quản trị</p>
+      <h1>Quản lý voucher</h1>
+    </div>
+    <button class="button-link" id="toggleAddModalBtn">Thêm voucher</button>
+  </div>
+
+  <%- include('_nav') %>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <dialog id="addModal" class="modal-dialog admin-voucher-dialog">
+    <form class="admin-form" action="/admin/voucher" method="POST">
+      <h2>Thêm voucher</h2>
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label for="giaTriGiam">Giá trị giảm</label>
+          <input id="giaTriGiam" name="giaTriGiam" type="number" min="0" value="<%= values.giaTriGiam || '' %>" required>
+        </div>
+        <div class="form-group">
+          <label for="ngayHetHan">Ngày hết hạn</label>
+          <input id="ngayHetHan" name="ngayHetHan" type="date" value="<%= values.ngayHetHan ? formatDateInput(values.ngayHetHan) : '' %>" required>
+        </div>
+        <div class="form-group">
+          <label for="trangThai">Trạng thái</label>
+          <select id="trangThai" name="trangThai">
+            <% Object.entries(voucherStatusLabels).forEach(([value, label]) => { %>
+              <option value="<%= value %>" <%= (values.trangThai || 'hoat_dong') === value ? 'selected' : '' %>><%= label %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="soLuotSuDung">Số lượt sử dụng</label>
+          <input id="soLuotSuDung" name="soLuotSuDung" type="number" min="0" value="<%= values.soLuotSuDung || 0 %>" required>
+        </div>
+        <div class="form-group">
+          <label for="soLuotDaDung">Số lượt đã dùng</label>
+          <input id="soLuotDaDung" name="soLuotDaDung" type="number" min="0" value="<%= values.soLuotDaDung || 0 %>" required>
+        </div>
+        <div class="form-group full-field">
+          <label for="dieuKienApDung">Điều kiện áp dụng</label>
+          <input id="dieuKienApDung" name="dieuKienApDung" value="<%= values.dieuKienApDung || '' %>">
+        </div>
+        <div class="form-group full-field">
+          <label for="moTa">Mô tả</label>
+          <textarea id="moTa" name="moTa" rows="3"><%= values.moTa || '' %></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="button-link" type="submit">Lưu voucher</button>
+        <button class="button-link button-secondary" type="button" id="cancelAddModalBtn">Hủy</button>
+      </div>
+    </form>
+  </dialog>
+
+  <% if (!items.length) { %>
+    <section class="empty-state">
+      <h2>Chưa có voucher</h2>
+      <p>Thêm mã giảm giá để khách hàng áp dụng khi xác nhận đơn đặt vé.</p>
+    </section>
+  <% } else { %>
+    <div class="admin-voucher-list">
+      <% items.forEach((item) => { %>
+        <% const editFormId = `edit-voucher-${item._id}`; %>
+        <% const deleteFormId = `delete-voucher-${item._id}`; %>
+        <% const dialogId = `edit-voucher-dialog-${item._id}`; %>
+        <% const usagePercent = getUsagePercent(item); %>
+
+        <article class="admin-voucher-card">
+          <div class="admin-voucher-ticket">
+            <span>Voucher</span>
+            <strong><%= item.maVoucher %></strong>
+            <small>Giảm <%= formatMoney(item.giaTriGiam) %></small>
+          </div>
+
+          <div class="admin-voucher-content">
+            <div class="admin-voucher-heading">
+              <div>
+                <span class="admin-voucher-code"><%= item.maVoucher %></span>
+                <h2><%= item.moTa || 'Voucher ưu đãi tại rạp' %></h2>
+              </div>
+              <span class="admin-voucher-status <%= getVoucherStatusClass(item) %>">
+                <%= voucherStatusLabels[item.trangThai] || item.trangThai %>
+              </span>
+            </div>
+
+            <p><%= item.dieuKienApDung || 'Áp dụng theo chính sách khuyến mãi của rạp.' %></p>
+
+            <div class="admin-voucher-metrics">
+              <span>
+                <small>Hết hạn</small>
+                <strong><%= formatDateDisplay(item.ngayHetHan) %></strong>
+              </span>
+              <span>
+                <small>Đã dùng</small>
+                <strong><%= Number(item.soLuotDaDung || 0).toLocaleString('vi-VN') %>/<%= Number(item.soLuotSuDung || 0).toLocaleString('vi-VN') %></strong>
+              </span>
+              <span>
+                <small>Tỷ lệ dùng</small>
+                <strong><%= usagePercent %>%</strong>
+              </span>
+            </div>
+
+            <div class="admin-voucher-progress" aria-label="Tỷ lệ sử dụng voucher">
+              <span <%- 'style="width: ' + usagePercent + '%"' %>></span>
+            </div>
+          </div>
+
+          <div class="admin-voucher-actions">
+            <button class="button-link admin-voucher-edit-toggle" type="button" data-target="<%= dialogId %>">Chỉnh sửa</button>
+            <form id="<%= deleteFormId %>" action="/admin/voucher/<%= item._id %>" method="POST">
+              <input type="hidden" name="_method" value="DELETE">
+            </form>
+            <button class="button-link button-secondary" form="<%= deleteFormId %>" type="submit" onclick="return confirm('Xóa voucher này?');">Xóa</button>
+          </div>
+
+          <dialog class="modal-dialog admin-voucher-dialog" id="<%= dialogId %>">
+            <form id="<%= editFormId %>" class="admin-form" action="/admin/voucher/<%= item._id %>" method="POST">
+              <input type="hidden" name="_method" value="PUT">
+              <input type="hidden" name="maVoucher" value="<%= item.maVoucher %>">
+
+              <div class="admin-voucher-dialog-head">
+                <div>
+                  <span class="admin-voucher-code"><%= item.maVoucher %></span>
+                  <h2>Chỉnh sửa voucher</h2>
+                </div>
+                <button class="button-link button-secondary admin-voucher-dialog-close" type="button" data-target="<%= dialogId %>">Đóng</button>
+              </div>
+
+              <div class="admin-voucher-edit-layout">
+                <div class="admin-voucher-edit-preview">
+                  <span>Voucher</span>
+                  <strong><%= item.maVoucher %></strong>
+                  <small>Giảm <%= formatMoney(item.giaTriGiam) %></small>
+                </div>
+
+                <div class="admin-voucher-edit-fields">
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label for="giaTriGiam-<%= item._id %>">Giá trị giảm</label>
+                      <input id="giaTriGiam-<%= item._id %>" name="giaTriGiam" type="number" min="0" value="<%= item.giaTriGiam %>" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="ngayHetHan-<%= item._id %>">Ngày hết hạn</label>
+                      <input id="ngayHetHan-<%= item._id %>" name="ngayHetHan" type="date" value="<%= formatDateInput(item.ngayHetHan) %>" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="trangThai-<%= item._id %>">Trạng thái</label>
+                      <select id="trangThai-<%= item._id %>" name="trangThai">
+                        <% Object.entries(voucherStatusLabels).forEach(([value, label]) => { %>
+                          <option value="<%= value %>" <%= item.trangThai === value ? 'selected' : '' %>><%= label %></option>
+                        <% }) %>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="soLuotSuDung-<%= item._id %>">Số lượt sử dụng</label>
+                      <input id="soLuotSuDung-<%= item._id %>" name="soLuotSuDung" type="number" min="0" value="<%= item.soLuotSuDung %>" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="soLuotDaDung-<%= item._id %>">Số lượt đã dùng</label>
+                      <input id="soLuotDaDung-<%= item._id %>" name="soLuotDaDung" type="number" min="0" value="<%= item.soLuotDaDung %>" required>
+                    </div>
+                    <div class="form-group full-field">
+                      <label for="dieuKienApDung-<%= item._id %>">Điều kiện áp dụng</label>
+                      <input id="dieuKienApDung-<%= item._id %>" name="dieuKienApDung" value="<%= item.dieuKienApDung || '' %>">
+                    </div>
+                    <div class="form-group full-field">
+                      <label for="moTa-<%= item._id %>">Mô tả</label>
+                      <textarea id="moTa-<%= item._id %>" name="moTa" rows="4"><%= item.moTa || '' %></textarea>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-actions admin-voucher-dialog-actions">
+                <button class="button-link" type="submit">Lưu thay đổi</button>
+                <button class="button-link button-secondary" form="<%= deleteFormId %>" type="submit" onclick="return confirm('Xóa voucher này?');">Xóa voucher</button>
+              </div>
+            </form>
+          </dialog>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.getElementById('toggleAddModalBtn');
+    const cancelBtn = document.getElementById('cancelAddModalBtn');
+    const modal = document.getElementById('addModal');
+
+    const hasError = "<%= !!error %>" === "true";
+    if (hasError && modal) {
+      modal.showModal();
+    }
+
+    if (toggleBtn && modal) {
+      toggleBtn.addEventListener('click', () => {
+        modal.showModal();
+      });
+    }
+
+    if (cancelBtn && modal) {
+      cancelBtn.addEventListener('click', () => {
+        modal.close();
+      });
+    }
+
+    document.querySelectorAll('.admin-voucher-edit-toggle').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.getElementById(button.dataset.target)?.showModal();
+      });
+    });
+
+    document.querySelectorAll('.admin-voucher-dialog-close').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.getElementById(button.dataset.target)?.close();
+      });
+    });
+
+    document.querySelectorAll('.admin-voucher-dialog').forEach((dialog) => {
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+          dialog.close();
+        }
+      });
+    });
+  });
+</script>
+
+<%- include('../layouts/footer') %>

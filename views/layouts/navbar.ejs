@@ -1,0 +1,64 @@
+<nav class="main-nav" aria-label="Điều hướng chính">
+  <a class="<%= currentPath === '/' ? 'active' : '' %>" href="/">Trang chủ</a>
+  <a class="<%= currentPath.startsWith('/phim') ? 'active' : '' %>" href="/phim">Phim</a>
+
+  <% if (!currentAccount) { %>
+    <a class="<%= currentPath === '/login' ? 'active' : '' %>" href="/login">Đăng nhập</a>
+    <a class="<%= currentPath === '/register' ? 'active' : '' %>" href="/register">Đăng ký</a>
+  <% } else { %>
+    <% if (isAdminRole) { %>
+      <a class="<%= currentPath.startsWith('/admin') ? 'active' : '' %>" href="/admin">Admin</a>
+    <% } %>
+
+    <% if (canBanVe) { %>
+      <a class="<%= currentPath === '/nhan-vien/ban-ve' ? 'active' : '' %>" href="/nhan-vien/ban-ve">Bán vé</a>
+      <a class="<%= currentPath === '/nhan-vien/doi-ve' ? 'active' : '' %>" href="/nhan-vien/doi-ve">Đổi vé</a>
+    <% } %>
+
+    <% if (isStaffRole && canSoatVe) { %>
+      <a class="<%= currentPath === '/nhan-vien/soat-ve' ? 'active' : '' %>" href="/nhan-vien/soat-ve">Soát vé</a>
+    <% } %>
+
+    <% if (isStaffRole && canGiaoCombo) { %>
+      <a class="<%= currentPath === '/nhan-vien/giao-combo' ? 'active' : '' %>" href="/nhan-vien/giao-combo">Giao combo</a>
+    <% } %>
+
+    <% if (isStaffRole && !canBanVe && !canSoatVe && !canGiaoCombo) { %>
+      <a class="<%= currentPath === '/nhan-vien' ? 'active' : '' %>" href="/nhan-vien">Nhân viên</a>
+    <% } %>
+
+    <% if (isCustomerRole) { %>
+      <a class="<%= currentPath.startsWith('/ve') ? 'active' : '' %>" href="/ve">Vé của tôi</a>
+      <a class="<%= currentPath.startsWith('/khach-hang/doi-ve') ? 'active' : '' %>" href="/khach-hang/doi-ve">Đổi vé</a>
+      <a class="<%= currentPath.startsWith('/khach-hang/yeu-cau-huy-hoan') ? 'active' : '' %>" href="/khach-hang/yeu-cau-huy-hoan">Hủy/hoàn</a>
+    <% } %>
+
+    <span class="account-name"><%= currentAccount.tenDangNhap %></span>
+    <form class="logout-form" action="/logout" method="POST">
+      <button type="submit">Đăng xuất</button>
+    </form>
+  <% } %>
+  <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Dark Mode">
+    <span class="light-icon">🌙</span>
+    <span class="dark-icon">☀️</span>
+  </button>
+</nav>
+
+<script>
+  const themeToggle = document.getElementById('theme-toggle');
+  const body = document.body;
+  const currentTheme = localStorage.getItem('theme');
+
+  if (currentTheme === 'dark') {
+    body.classList.add('dark-theme');
+  }
+
+  themeToggle.addEventListener('click', () => {
+    body.classList.toggle('dark-theme');
+    if (body.classList.contains('dark-theme')) {
+      localStorage.setItem('theme', 'dark');
+    } else {
+      localStorage.setItem('theme', 'light');
+    }
+  });
+</script>

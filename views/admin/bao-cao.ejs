@@ -1,0 +1,180 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="admin-page">
+  <div class="section-heading">
+    <p class="eyebrow">Quản trị</p>
+    <h1>Báo cáo doanh thu</h1>
+  </div>
+
+  <%- include('_nav') %>
+
+  <!-- Bộ lọc -->
+  <form method="GET" action="/admin/bao-cao" class="admin-form" style="margin-bottom: 24px; padding: 20px;">
+    <h3 style="margin-bottom: 16px;">Bộ lọc báo cáo</h3>
+    <div class="form-grid" style="align-items: flex-end;">
+      <div class="form-group" style="margin: 0;">
+        <label for="tuNgay" style="font-size: 0.85em; opacity: 0.7;">Từ ngày</label>
+        <input type="date" id="tuNgay" name="tuNgay" value="<%= data.filters.tuNgay %>">
+      </div>
+      <div class="form-group" style="margin: 0;">
+        <label for="denNgay" style="font-size: 0.85em; opacity: 0.7;">Đến ngày</label>
+        <input type="date" id="denNgay" name="denNgay" value="<%= data.filters.denNgay %>">
+      </div>
+      <div class="form-group" style="margin: 0;">
+        <label for="phimId" style="font-size: 0.85em; opacity: 0.7;">Phim</label>
+        <select id="phimId" name="phimId">
+          <option value="">Tất cả phim</option>
+          <% data.movies.forEach(phim => { %>
+            <option value="<%= phim._id %>" <%= data.filters.phimId === phim._id.toString() ? 'selected' : '' %>><%= phim.tenPhim %></option>
+          <% }) %>
+        </select>
+      </div>
+      <button class="button-link" type="submit" style="height: 42px;">Lọc báo cáo</button>
+      <a href="/admin/bao-cao" class="button-link button-secondary" style="height: 42px; display: inline-flex; align-items: center;">Xóa lọc</a>
+    </div>
+  </form>
+
+  <!-- Tổng quan -->
+  <div class="dashboard-stats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 32px;">
+    <div class="stat-card" style="background: var(--card-bg); padding: 24px; border-radius: 12px; border: 1px solid var(--border);">
+      <h3 style="font-size: 1rem; opacity: 0.7; margin-bottom: 8px;">Tổng doanh thu</h3>
+      <div style="font-size: 2rem; font-weight: 700; color: var(--accent);"><%= data.tongDoanhThu.toLocaleString('vi-VN') %>đ</div>
+    </div>
+    <div class="stat-card" style="background: var(--card-bg); padding: 24px; border-radius: 12px; border: 1px solid var(--border);">
+      <h3 style="font-size: 1rem; opacity: 0.7; margin-bottom: 8px;">Tổng đơn hàng</h3>
+      <div style="font-size: 2rem; font-weight: 700;"><%= data.tongDon %></div>
+    </div>
+    <div class="stat-card" style="background: var(--card-bg); padding: 24px; border-radius: 12px; border: 1px solid var(--border);">
+      <h3 style="font-size: 1rem; opacity: 0.7; margin-bottom: 8px;">Tổng hoàn tiền</h3>
+      <div style="font-size: 2rem; font-weight: 700; color: #ff5555;"><%= data.tongHoanTien.toLocaleString('vi-VN') %>đ</div>
+    </div>
+    <div class="stat-card" style="background: var(--card-bg); padding: 24px; border-radius: 12px; border: 1px solid var(--border);">
+      <h3 style="font-size: 1rem; opacity: 0.7; margin-bottom: 8px;">Doanh thu thuần</h3>
+      <div style="font-size: 2rem; font-weight: 700; color: #28c864;"><%= (data.tongDoanhThu - data.tongHoanTien).toLocaleString('vi-VN') %>đ</div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 32px;">
+    <!-- Doanh thu theo phim -->
+    <div style="background: var(--card-bg); border-radius: 12px; border: 1px solid var(--border); overflow: hidden;">
+      <h3 style="padding: 16px 20px; border-bottom: 1px solid var(--border); margin: 0; background: rgba(255,255,255,0.02);">Doanh thu theo phim</h3>
+      <div style="max-height: 400px; overflow-y: auto;">
+        <table class="admin-table" style="margin: 0; border: none;">
+          <thead style="position: sticky; top: 0; background: var(--card-bg); z-index: 1;">
+            <tr>
+              <th style="padding: 12px 20px;">Tên phim</th>
+              <th style="text-align: right; padding: 12px 20px;">Số đơn</th>
+              <th style="text-align: right; padding: 12px 20px;">Doanh thu</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% data.revenueByMovie.forEach(item => { %>
+              <tr>
+                <td style="padding: 12px 20px;"><%= item.tenPhim %></td>
+                <td style="text-align: right; padding: 12px 20px;"><%= item.soDon %></td>
+                <td style="text-align: right; padding: 12px 20px; font-weight: 600; color: var(--accent-2);"><%= item.tongTien.toLocaleString('vi-VN') %>đ</td>
+              </tr>
+            <% }) %>
+            <% if (!data.revenueByMovie.length) { %>
+              <tr><td colspan="3" style="text-align: center; padding: 20px; opacity: 0.5;">Không có dữ liệu</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Doanh thu theo ngày -->
+    <div style="background: var(--card-bg); border-radius: 12px; border: 1px solid var(--border); overflow: hidden;">
+      <h3 style="padding: 16px 20px; border-bottom: 1px solid var(--border); margin: 0; background: rgba(255,255,255,0.02);">Doanh thu theo ngày</h3>
+      <div style="max-height: 400px; overflow-y: auto;">
+        <table class="admin-table" style="margin: 0; border: none;">
+          <thead style="position: sticky; top: 0; background: var(--card-bg); z-index: 1;">
+            <tr>
+              <th style="padding: 12px 20px;">Ngày</th>
+              <th style="text-align: right; padding: 12px 20px;">Số đơn</th>
+              <th style="text-align: right; padding: 12px 20px;">Doanh thu</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% data.revenueByDate.forEach(item => { %>
+              <tr>
+                <td style="padding: 12px 20px;"><%= item.ngay %></td>
+                <td style="text-align: right; padding: 12px 20px;"><%= item.soDon %></td>
+                <td style="text-align: right; padding: 12px 20px; font-weight: 600; color: var(--accent-2);"><%= item.tongTien.toLocaleString('vi-VN') %>đ</td>
+              </tr>
+            <% }) %>
+            <% if (!data.revenueByDate.length) { %>
+              <tr><td colspan="3" style="text-align: center; padding: 20px; opacity: 0.5;">Không có dữ liệu</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Danh sách đơn hàng chi tiết -->
+  <div style="background: var(--card-bg); border-radius: 12px; border: 1px solid var(--border); overflow: hidden;">
+    <h3 style="padding: 16px 20px; border-bottom: 1px solid var(--border); margin: 0; background: rgba(255,255,255,0.02);">Chi tiết các đơn hàng</h3>
+    <div class="admin-table-wrapper" style="margin: 0; border: none; border-radius: 0;">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th style="padding-left: 20px;">Mã đơn</th>
+            <th>Thời gian đặt</th>
+            <th>Khách hàng</th>
+            <th>Phim & Phòng chiếu</th>
+            <th style="text-align: right;">Tổng tiền</th>
+            <th style="padding-right: 20px;">Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% data.orders.forEach(order => { %>
+            <tr>
+              <td style="padding-left: 20px;"><strong><%= order.maDatVe %></strong></td>
+              <td><%= new Date(order.thoiGianDat).toLocaleString('vi-VN') %></td>
+              <td>
+                <% if (order.khachHang) { %>
+                  <div><%= order.khachHang.hoTen %></div>
+                  <div style="font-size: 0.85em; opacity: 0.7;"><%= order.khachHang.soDienThoai || order.khachHang.email %></div>
+                <% } else { %>
+                  <em>Khách vãng lai</em>
+                <% } %>
+              </td>
+              <td>
+                <% if (order.movieInfo && order.movieInfo.phim) { %>
+                  <strong><%= order.movieInfo.phim.tenPhim %></strong>
+                  <% if (order.movieInfo.phongChieu) { %>
+                    <div style="font-size: 0.85em; opacity: 0.7;"><%= order.movieInfo.phongChieu.tenPhong %> - <%= new Date(order.movieInfo.suatChieu.thoiGianBatDau).toLocaleString('vi-VN') %></div>
+                  <% } %>
+                <% } else { %>
+                  <em style="opacity: 0.5;">Chưa xác định</em>
+                <% } %>
+              </td>
+              <td style="text-align: right; font-weight: 600;"><%= Number(order.tongTien || 0).toLocaleString('vi-VN') %>đ</td>
+              <td style="padding-right: 20px;">
+                <span style="display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.85em; background: rgba(40,200,100,0.15); color: #28c864;">Đã thanh toán</span>
+              </td>
+            </tr>
+          <% }) %>
+          <% if (!data.orders.length) { %>
+            <tr><td colspan="6" style="text-align: center; padding: 32px; opacity: 0.5;">Không có đơn hàng nào thỏa mãn điều kiện lọc.</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+  input[type="date"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-family: inherit;
+    color-scheme: dark;
+  }
+</style>
+
+<%- include('../layouts/footer') %>

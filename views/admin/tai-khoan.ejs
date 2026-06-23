@@ -1,0 +1,222 @@
+<%- include('../layouts/header', { title }) %>
+
+<%
+  const formatDateDisplay = (value) => {
+    if (!value) return 'Chưa có ngày';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Chưa có ngày';
+    return date.toLocaleDateString('vi-VN');
+  };
+  const getAccountStatusClass = (item) => `admin-account-status-${item.trangThai || 'hoat_dong'}`;
+  const getRoleName = (item) => item.vaiTro?.tenVaiTro || 'Chưa gán vai trò';
+%>
+
+<section class="admin-page">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">Quản trị</p>
+      <h1>Quản lý tài khoản</h1>
+    </div>
+    <button class="button-link" id="toggleAddModalBtn">Thêm tài khoản</button>
+  </div>
+
+  <%- include('_nav') %>
+
+  <% if (error) { %>
+    <div class="alert alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (success) { %>
+    <div class="alert alert-success"><%= success %></div>
+  <% } %>
+
+  <dialog id="addModal" class="modal-dialog admin-account-dialog">
+    <form class="admin-form" action="/admin/tai-khoan" method="POST">
+      <h2>Thêm tài khoản</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="tenDangNhap">Tên đăng nhập</label>
+          <input id="tenDangNhap" name="tenDangNhap" value="<%= values.tenDangNhap || '' %>" required minlength="3">
+        </div>
+        <div class="form-group">
+          <label for="matKhau">Mật khẩu</label>
+          <input id="matKhau" type="password" name="matKhau" required minlength="6">
+        </div>
+        <div class="form-group">
+          <label for="vaiTro">Vai trò</label>
+          <select id="vaiTro" name="vaiTro" required>
+            <option value="">Chọn vai trò...</option>
+            <% data.roles.forEach((role) => { %>
+              <option value="<%= role._id %>" <%= (values.vaiTro === role._id.toString()) ? 'selected' : '' %>><%= role.tenVaiTro %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="trangThai">Trạng thái</label>
+          <select id="trangThai" name="trangThai">
+            <% Object.entries(data.accountStatusLabels).forEach(([value, label]) => { %>
+              <option value="<%= value %>" <%= (values.trangThai || 'hoat_dong') === value ? 'selected' : '' %>><%= label %></option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="button-link" type="submit">Lưu tài khoản</button>
+        <button class="button-link button-secondary" type="button" id="cancelAddModalBtn">Hủy</button>
+      </div>
+    </form>
+  </dialog>
+
+  <% if (!data.items.length) { %>
+    <section class="empty-state">
+      <h2>Chưa có tài khoản</h2>
+      <p>Thêm tài khoản để phân quyền đăng nhập cho khách hàng, nhân viên và quản trị viên.</p>
+    </section>
+  <% } else { %>
+    <div class="admin-account-list">
+      <% data.items.forEach((item) => { %>
+        <% const editFormId = `edit-account-${item._id}`; %>
+        <% const deleteFormId = `delete-account-${item._id}`; %>
+        <% const dialogId = `edit-account-dialog-${item._id}`; %>
+
+        <article class="admin-account-card">
+          <div class="admin-account-content">
+            <div class="admin-account-heading">
+              <div>
+                <span class="admin-account-label">Tên đăng nhập</span>
+                <h2><%= item.tenDangNhap %></h2>
+              </div>
+              <span class="admin-account-status <%= getAccountStatusClass(item) %>">
+                <%= data.accountStatusLabels[item.trangThai] || item.trangThai %>
+              </span>
+            </div>
+
+            <div class="admin-account-metrics">
+              <span>
+                <small>Vai trò</small>
+                <strong><%= getRoleName(item) %></strong>
+              </span>
+              <span>
+                <small>Ngày tạo</small>
+                <strong><%= formatDateDisplay(item.createdAt) %></strong>
+              </span>
+              <span>
+                <small>Mã tài khoản</small>
+                <strong><%= String(item._id).slice(-6).toUpperCase() %></strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="admin-account-actions">
+            <button class="button-link admin-account-edit-toggle" type="button" data-target="<%= dialogId %>">Chỉnh sửa</button>
+            <form id="<%= deleteFormId %>" action="/admin/tai-khoan/<%= item._id %>" method="POST">
+              <input type="hidden" name="_method" value="DELETE">
+            </form>
+            <button class="button-link button-secondary" form="<%= deleteFormId %>" type="submit" onclick="return confirm('Bạn có chắc chắn muốn xóa tài khoản này?');">Xóa</button>
+          </div>
+
+          <dialog class="modal-dialog admin-account-dialog" id="<%= dialogId %>">
+            <form id="<%= editFormId %>" class="admin-form" action="/admin/tai-khoan/<%= item._id %>" method="POST">
+              <input type="hidden" name="_method" value="PUT">
+
+              <div class="admin-account-dialog-head">
+                <div>
+                  <span class="admin-account-label">Tài khoản</span>
+                  <h2><%= item.tenDangNhap %></h2>
+                </div>
+                <button class="button-link button-secondary admin-account-dialog-close" type="button" data-target="<%= dialogId %>">Đóng</button>
+              </div>
+
+              <div class="admin-account-edit-layout">
+                <div class="admin-account-edit-fields">
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label>Tên đăng nhập</label>
+                      <input value="<%= item.tenDangNhap %>" disabled>
+                    </div>
+                    <div class="form-group">
+                      <label for="vaiTro-<%= item._id %>">Vai trò</label>
+                      <select id="vaiTro-<%= item._id %>" name="vaiTro" required>
+                        <% data.roles.forEach((role) => { %>
+                          <option value="<%= role._id %>" <%= (item.vaiTro && item.vaiTro._id.toString() === role._id.toString()) ? 'selected' : '' %>><%= role.tenVaiTro %></option>
+                        <% }) %>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="trangThai-<%= item._id %>">Trạng thái</label>
+                      <select id="trangThai-<%= item._id %>" name="trangThai">
+                        <% Object.entries(data.accountStatusLabels).forEach(([value, label]) => { %>
+                          <option value="<%= value %>" <%= item.trangThai === value ? 'selected' : '' %>><%= label %></option>
+                        <% }) %>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label>Ngày tạo</label>
+                      <input value="<%= formatDateDisplay(item.createdAt) %>" disabled>
+                    </div>
+                    <div class="form-group full-field">
+                      <label for="matKhauMoi-<%= item._id %>">Mật khẩu mới</label>
+                      <input id="matKhauMoi-<%= item._id %>" type="password" name="matKhauMoi" placeholder="Bỏ trống nếu không đổi mật khẩu" minlength="6">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-actions admin-account-dialog-actions">
+                <button class="button-link" type="submit">Lưu thay đổi</button>
+                <button class="button-link button-secondary" form="<%= deleteFormId %>" type="submit" onclick="return confirm('Bạn có chắc chắn muốn xóa tài khoản này?');">Xóa tài khoản</button>
+              </div>
+            </form>
+          </dialog>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const toggleBtn = document.getElementById('toggleAddModalBtn');
+    const cancelBtn = document.getElementById('cancelAddModalBtn');
+    const modal = document.getElementById('addModal');
+
+    const hasError = <%= !!error %>;
+    if (hasError && modal) {
+      modal.showModal();
+    }
+
+    if (toggleBtn && modal) {
+      toggleBtn.addEventListener('click', () => {
+        modal.showModal();
+      });
+    }
+
+    if (cancelBtn && modal) {
+      cancelBtn.addEventListener('click', () => {
+        modal.close();
+      });
+    }
+
+    document.querySelectorAll('.admin-account-edit-toggle').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.getElementById(button.dataset.target)?.showModal();
+      });
+    });
+
+    document.querySelectorAll('.admin-account-dialog-close').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.getElementById(button.dataset.target)?.close();
+      });
+    });
+
+    document.querySelectorAll('.admin-account-dialog').forEach((dialog) => {
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+          dialog.close();
+        }
+      });
+    });
+  });
+</script>
+
+<%- include('../layouts/footer') %>

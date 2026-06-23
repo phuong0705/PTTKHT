@@ -1,0 +1,46 @@
+<%- include('../layouts/header', { title }) %>
+
+<section class="admin-page">
+  <div class="section-heading">
+    <p class="eyebrow">Quản trị</p>
+    <h1>Admin dashboard</h1>
+  </div>
+
+  <%- include('_nav') %>
+
+  <div class="admin-filter-bar" style="margin-bottom: 24px;">
+    <form method="GET" action="/admin" style="display: flex; gap: 12px; align-items: center;">
+      <label for="thang" style="font-weight: 600;">Lọc theo tháng:</label>
+      <input type="month" id="thang" name="thang" value="<%= filters?.thang || '' %>" style="padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text);">
+      <button class="button-link" type="submit" style="padding: 6px 16px;">Lọc</button>
+      <% if (filters?.thang) { %>
+        <a href="/admin" class="button-link button-secondary" style="padding: 6px 16px;">Xóa lọc</a>
+      <% } %>
+    </form>
+  </div>
+
+  <div class="admin-stat-grid">
+    <article class="admin-stat-card">
+      <span>Tổng số phim</span>
+      <strong><%= stats.totalMovies.toLocaleString('vi-VN') %></strong>
+    </article>
+    <article class="admin-stat-card">
+      <span>Tổng số đơn đặt vé</span>
+      <strong><%= stats.totalOrders.toLocaleString('vi-VN') %></strong>
+    </article>
+    <article class="admin-stat-card">
+      <span>Tổng doanh thu</span>
+      <strong><%= stats.totalRevenue.toLocaleString('vi-VN') %> VND</strong>
+    </article>
+    <article class="admin-stat-card">
+      <span>Số vé đã bán</span>
+      <strong><%= stats.soldTickets.toLocaleString('vi-VN') %></strong>
+    </article>
+    <article class="admin-stat-card">
+      <span>Hoàn tiền chờ duyệt</span>
+      <strong><%= stats.pendingRefunds.toLocaleString('vi-VN') %></strong>
+    </article>
+  </div>
+</section>
+
+<%- include('../layouts/footer') %>
